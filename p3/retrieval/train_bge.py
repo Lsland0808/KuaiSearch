@@ -135,6 +135,10 @@ def main():
     pairs = build_train_pairs(proc_dir, max_pairs=max_pairs, seed=seed)
     tokenizer = AutoTokenizer.from_pretrained(base_model)
     model = AutoModel.from_pretrained(base_model, dtype=torch.bfloat16).to(device)
+    # Pooler is unused when taking last_hidden_state[:, 0]; freeze it so DDP has zero unused parameters.
+    for name, param in model.named_parameters():
+        if "pooler" in name:
+            param.requires_grad = False
     if world_size > 1:
         model = DDP(model, device_ids=[local_rank], find_unused_parameters=False)
 
@@ -142,11 +146,10 @@ def main():
     sampler = DistributedSampler(ds, num_replicas=world_size, rank=local_rank, shuffle=True, drop_last=True) if world_size > 1 else None
 
     def collate(batch):
-        qs = [x[0] for x in batch]
+        qs = [x[0][:max_q] for x in batch]
         ds_txt = [x[1] for x in batch]
-        q_enc = tokenizer(qs, padding=True, truncation=True, max_length=max_q, return_tensors="pt")
-        d_enc = tokenizer(ds_txt, padding=True, truncation=True, max_length=max_d, return_tensors="pt")
-        return q_enc, d_enc
+        enc = tokenizer(qs + ds_txt, padding=True, truncation=True, max_length=max_d, return_tensors="pt")
+        return enc, len(batch)
 
     loader = DataLoader(
         ds,
@@ -161,7 +164,8 @@ def main():
 
     total_steps = len(loader) * epochs
     warmup_steps = int(total_steps * float(bcfg["warmup_ratio"]))
-    optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=wd)
+    trainable_params = [p for p in model.parameters() if p.requires_grad]
+    optimizer = torch.optim.AdamW(trainable_params, lr=lr, weight_decay=wd)
     scheduler = get_cosine_schedule_with_warmup(optimizer, num_warmup_steps=warmup_steps, num_training_steps=total_steps)
 
     if is_main:
@@ -174,13 +178,12 @@ def main():
             sampler.set_epoch(ep)
         model.train()
         running_loss = 0.0
-        for step, (q_enc, d_enc) in enumerate(loader, 1):
-            q_enc = {k: v.to(device, non_blocking=True) for k, v in q_enc.items()}
-            d_enc = {k: v.to(device, non_blocking=True) for k, v in d_enc.items()}
+        for step, (enc, cur_bs) in enumerate(loader, 1):
+            enc = {k: v.to(device, non_blocking=True) for k, v in enc.items()}
 
             with torch.amp.autocast("cuda", dtype=torch.bfloat16):
-                q_emb = F.normalize(model(**q_enc).last_hidden_state[:, 0], p=2, dim=-1)
-                d_emb = F.normalize(model(**d_enc).last_hidden_state[:, 0], p=2, dim=-1)
+                out_emb = F.normalize(model(**enc).last_hidden_state[:, 0], p=2, dim=-1)
+                q_emb, d_emb = out_emb[:cur_bs], out_emb[cur_bs:]
                 all_q = all_gather_with_grad(q_emb)
                 all_d = all_gather_with_grad(d_emb)
                 logits = (all_q @ all_d.T) / temp
@@ -189,7 +192,7 @@ def main():
 
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            torch.nn.utils.clip_grad_norm_(trainable_params, 1.0)
             optimizer.step()
             scheduler.step()
             running_loss += float(loss.item())

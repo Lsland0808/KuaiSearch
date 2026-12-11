@@ -171,7 +171,7 @@ def train_and_eval_model(model_name: str, cfg: dict, meta: dict, tr, va, te, dev
             )
             y = torch.from_numpy(tr["y_click"][idx]).float().to(device, non_blocking=True)
             opt.zero_grad(set_to_none=True)
-            pred = model(bd)["y_pred"].squeeze(-1)
+            pred = torch.clamp(model(bd)["y_pred"].squeeze(-1), 1e-6, 1.0 - 1e-6)
             loss = bce(pred, y)
             loss.backward()
             opt.step()

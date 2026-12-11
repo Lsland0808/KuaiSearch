@@ -189,7 +189,7 @@ def main():
 
     # Prioritize items with training impressions for alignment task
     active_rows = np.where(it_imps > 0)[0]
-    rng.shuffle(active_rows.tolist())
+    np.random.default_rng(seed).shuffle(active_rows)
     max_align = min(int(lcfg["max_align_items"]), len(active_rows))
     chosen_align = active_rows[:max_align]
     train_pairs = []
@@ -271,6 +271,11 @@ def main():
 
     if world_size > 1:
         dist.barrier()
+        dist.destroy_process_group()
+
+    # Exit non-main ranks before long Trie build & beam decoding to avoid NCCL timeout
+    if not is_main:
+        return
 
     # Save & evaluate on rank 0
     if is_main:
@@ -363,10 +368,6 @@ def main():
         with open(out_path, "w", encoding="utf-8") as f:
             json.dump(out, f, ensure_ascii=False, indent=2)
         print(f"[B3 LC-Rec] Done -> Agent Subset R@10={sub_m['Recall@10']:.4f}, R@50={sub_m['Recall@50']:.4f}, HR@50={sub_m['HR@50']:.4f}", flush=True)
-
-    if world_size > 1:
-        dist.barrier()
-        dist.destroy_process_group()
 
 
 if __name__ == "__main__":
