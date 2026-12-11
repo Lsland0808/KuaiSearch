@@ -62,3 +62,24 @@ runs/
 .vscode/
 *.swp
 *.swo
+
+# === Project 3 (p3/) strict ignores ===
+.venv/
+__pycache__/
+*.pyc
+data/
+models/
+external/
+logs/
+checkpoints/
+.state/
+*.npy
+*.npz
+*.index
+*.parquet
+*.jsonl
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.model
