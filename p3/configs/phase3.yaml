@@ -1,0 +1,29 @@
+# Phase 3: Collaborative Ranking (Tier 2 vs Tier 3, Tier 3 vs Tier 4, 3 Ablations, 1000x Paired Bootstrap, 4 Slices)
+seed: 42
+
+paths:
+  processed_dir: "data/processed"
+  indices_dir: "data/indices"
+  agent_out_dir: "data/processed/agent_outputs"
+  collab_feat_dir: "data/processed/collab_features"
+  collab_pred_dir: "data/processed/collab_preds"
+  checkpoints_dir: "checkpoints/phase3"
+  external_dir: "external"
+  reports_dir: "p3/reports"
+
+models:
+  bge_ft_model: "models/bge-base-zh-kuaisearch-ft"
+
+ranking:
+  min_freq: 2
+  seq_len_click: 20
+  val_ratio: 0.1
+  embed_dim: 16
+  batch_size: 1024
+  epochs: 12
+  patience: 3
+  lr: 0.001
+
+bootstrap:
+  n_resamples: 1000
+  seed: 42
