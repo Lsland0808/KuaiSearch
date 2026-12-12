@@ -1,0 +1,24 @@
+{
+  "source": "08b644a97a1bfac9c32849e6478ce62f7e36998e",
+  "device": "Tesla V100 32GB",
+  "training": "FP32",
+  "inference": "FP16",
+  "steps": {
+    "phase0_00_01_check_gates": {
+      "seconds": 43.29,
+      "commit": "08b644a97a1bfac9c32849e6478ce62f7e36998e"
+    },
+    "phase0_01_02_build_index": {
+      "seconds": 331.74,
+      "commit": "08b644a97a1bfac9c32849e6478ce62f7e36998e"
+    },
+    "phase0_02_02_build_index": {
+      "seconds": 2821.4,
+      "commit": "08b644a97a1bfac9c32849e6478ce62f7e36998e"
+    },
+    "phase0_03_03_verify_g3_g4": {
+      "seconds": 110.45,
+      "commit": "08b644a97a1bfac9c32849e6478ce62f7e36998e"
+    }
+  }
+}
