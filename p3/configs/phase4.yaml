@@ -1,0 +1,19 @@
+# Phase 4: Complexity Router Pareto Frontier (Exp 5), Case Studies & Final Project Report
+seed: 42
+
+paths:
+  processed_dir: "data/processed"
+  agent_out_dir: "data/processed/agent_outputs"
+  collab_feat_dir: "data/processed/collab_features"
+  collab_pred_dir: "data/processed/collab_preds"
+  reports_dir: "p3/reports"
+
+router:
+  thresholds: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+  fast_path_default_ms: 15.0
+  slow_path_default_ms: 350.0
+  slow_path_default_tokens: 450.0
+  max_metric_drop_pct: 0.5
+
+case_studies:
+  n_per_category: 4
