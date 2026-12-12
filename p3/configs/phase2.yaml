@@ -1,0 +1,43 @@
+# Phase 2: Frontend Agentic Search (B6a/B6b/Ours/Stress-500/Intent-Features/B7-Tier2)
+seed: 42
+
+paths:
+  processed_dir: "data/processed"
+  indices_dir: "data/indices"
+  agent_out_dir: "data/processed/agent_outputs"
+  reports_dir: "p3/reports"
+
+models:
+  llm_model: "models/Qwen2.5-7B-Instruct"
+  bge_ft_model: "models/bge-base-zh-kuaisearch-ft"
+
+retrieval:
+  faiss_nlist: 4096
+  faiss_nprobe: 32
+  rrf_k: 60
+  w_bm25: 0.45
+  w_bge: 0.55
+  top_k_per_channel: 100
+  final_top_k: 50
+
+llm:
+  batch_size: 48
+  max_input_len: 768
+  intent_max_new_tokens: 180
+  turn_max_new_tokens: 160
+  listwise_max_new_tokens: 220
+
+agent:
+  max_turns: 3
+  min_keep: 5
+  relax_price_ratio: 0.15
+  early_stop_min_strict: 15
+
+stress_set:
+  num_queries: 500
+  seed: 2026
+
+tier2_rank:
+  window_size: 15
+  batch_size: 32
+  max_hist_items: 5
