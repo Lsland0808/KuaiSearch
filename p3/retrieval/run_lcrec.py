@@ -264,7 +264,7 @@ def main():
             if not torch.isfinite(loss).all():
                 raise FloatingPointError("Non-finite training loss")
             loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
             opt.step()
             sched.step()
             loss_sum += float(loss.item())
