@@ -50,7 +50,7 @@ def map_array(arr: np.ndarray, mp: dict) -> np.ndarray:
 def encode_unique_queries(queries_unique: list, model_path: str) -> np.ndarray:
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
     tokenizer = AutoTokenizer.from_pretrained(model_path)
-    model = AutoModel.from_pretrained(model_path, dtype=torch.bfloat16).to(device)
+    model = AutoModel.from_pretrained(model_path, torch_dtype=torch.float16).to(device)
     model.eval()
     embs = np.empty((len(queries_unique), model.config.hidden_size), dtype=np.float16)
     bs = 1024

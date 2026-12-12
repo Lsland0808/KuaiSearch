@@ -129,7 +129,7 @@ def run_g3(cfg: dict, max_queries: int):
     print("[G3] Encoding test queries with BGE-base-zh-v1.5 & searching Faiss (top-100)...")
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
     tokenizer = AutoTokenizer.from_pretrained(model_name)
-    model = AutoModel.from_pretrained(model_name, torch_dtype=torch.bfloat16).to(device)
+    model = AutoModel.from_pretrained(model_name, torch_dtype=torch.float16).to(device)
     model.eval()
 
     # BGE-zh query instruction per official BAAI recommendation
@@ -236,7 +236,7 @@ def run_g4(cfg: dict):
     results = {"device": str(device), "n_train": n_tr, "n_val": len(df) - n_tr}
 
     # --- 1. FuxiCTR (DIN) smoke run ---
-    print("[G4] Smoke-testing FuxiCTR (DIN) on RTX 5090 (1 epoch)...")
+    print("[G4] Smoke-testing FuxiCTR (DIN) on CUDA (1 epoch)...")
     sys.path.insert(0, str(ext_dir / "FuxiCTR"))
     sys.path.insert(0, str(ext_dir / "FuxiCTR/model_zoo/DIN/src"))
     from fuxictr.features import FeatureMap
@@ -320,6 +320,8 @@ def run_g4(cfg: dict):
         opt.zero_grad()
         pred = din(batch_dict)["y_pred"].squeeze(-1)
         loss = bce(pred, by.to(device))
+        if not torch.isfinite(loss).all():
+            raise FloatingPointError("Non-finite training loss")
         loss.backward()
         opt.step()
 
@@ -342,7 +344,7 @@ def run_g4(cfg: dict):
     print(f"  FuxiCTR DIN PASS: val_ctr_auc_1ep={din_auc:.4f} ({results['fuxictr_din']['elapsed_sec']}s)")
 
     # --- 2. torch-rechub (PLE) smoke run ---
-    print("[G4] Smoke-testing torch-rechub (PLE, dual-task CTR+CTCVR) on RTX 5090 (1 epoch)...")
+    print("[G4] Smoke-testing torch-rechub (PLE, dual-task CTR+CTCVR) on CUDA (1 epoch)...")
     sys.path.insert(0, str(ext_dir / "torch-rechub"))
     from torch_rechub.basic.features import DenseFeature, SparseFeature
     from torch_rechub.models.multi_task import PLE
@@ -403,6 +405,8 @@ def run_g4(cfg: dict):
         opt_ple.zero_grad()
         out = ple(x_dict)  # shape (B, 2)
         loss = bce(out[:, 0], byc.to(device)) + bce(out[:, 1], byb.to(device))
+        if not torch.isfinite(loss).all():
+            raise FloatingPointError("Non-finite training loss")
         loss.backward()
         opt_ple.step()
 
@@ -444,7 +448,7 @@ def run_g4(cfg: dict):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--config", default="configs/phase0.yaml")
+    parser.add_argument("--config", default="p3/configs/phase0.yaml")
     parser.add_argument("--max-test-queries", type=int, default=0, help="0 means full test split")
     parser.add_argument("--skip-g3", action="store_true", help="Skip G3 and only run G4 smoke test")
     args = parser.parse_args()
@@ -483,7 +487,7 @@ def main():
             "",
         ]
     append_md += [
-        "## 门禁 G4（轻量精排框架 RTX 5090 最小跑通）",
+        "## 门禁 G4（轻量精排框架 CUDA 最小跑通）",
         f"- **`FuxiCTR (DIN)`**：**PASS**（1 epoch `val_ctr_auc={g4['fuxictr_din']['val_ctr_auc_1ep']:.4f}`，耗时 `{g4['fuxictr_din']['elapsed_sec']}s`）",
         f"- **`torch-rechub (PLE)`**：**PASS**（1 epoch `val_ctr_auc={g4['torch_rechub_ple']['val_ctr_auc_1ep']:.4f}`, `val_ctcvr_auc={g4['torch_rechub_ple']['val_ctcvr_auc_1ep']}`，耗时 `{g4['torch_rechub_ple']['elapsed_sec']}s`）",
     ]

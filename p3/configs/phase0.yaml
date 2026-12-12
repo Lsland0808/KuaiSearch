@@ -1,9 +1,9 @@
 paths:
-  raw_dir: /home/lixuanlin2027/lixuanlin/project3/data/raw
-  processed_dir: /home/lixuanlin2027/lixuanlin/project3/data/processed
-  indices_dir: /home/lixuanlin2027/lixuanlin/project3/data/indices
-  reports_dir: /home/lixuanlin2027/lixuanlin/project3/reports
-  external_dir: /home/lixuanlin2027/lixuanlin/project3/external
+  raw_dir: data/raw
+  processed_dir: data/processed
+  indices_dir: data/indices
+  reports_dir: p3/reports
+  external_dir: external
 
 seed: 42
 
@@ -26,7 +26,7 @@ agent_subset:
   test_sessions: 4000
 
 index:
-  bge_model: /home/lixuanlin2027/lixuanlin/project3/models/bge-base-zh-v1.5
+  bge_model: models/bge-base-zh-v1.5
   bge_batch_size: 2048
   bge_max_length: 64
   faiss_nlist: 4096

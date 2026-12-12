@@ -173,6 +173,8 @@ def train_and_eval_model(model_name: str, cfg: dict, meta: dict, tr, va, te, dev
             opt.zero_grad(set_to_none=True)
             pred = torch.clamp(model(bd)["y_pred"].squeeze(-1), 1e-6, 1.0 - 1e-6)
             loss = bce(pred, y)
+            if not torch.isfinite(loss).all():
+                raise FloatingPointError("Non-finite training loss")
             loss.backward()
             opt.step()
             loss_sum += float(loss.item())

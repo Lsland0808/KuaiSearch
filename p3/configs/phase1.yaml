@@ -1,17 +1,17 @@
 paths:
-  project_root: /home/lixuanlin2027/lixuanlin/project3
-  processed_dir: /home/lixuanlin2027/lixuanlin/project3/data/processed
-  indices_dir: /home/lixuanlin2027/lixuanlin/project3/data/indices
-  models_dir: /home/lixuanlin2027/lixuanlin/project3/models
-  checkpoints_dir: /home/lixuanlin2027/lixuanlin/project3/checkpoints
-  external_dir: /home/lixuanlin2027/lixuanlin/project3/external
-  reports_dir: /home/lixuanlin2027/lixuanlin/project3/p3/reports
+  project_root: .
+  processed_dir: data/processed
+  indices_dir: data/indices
+  models_dir: models
+  checkpoints_dir: checkpoints
+  external_dir: external
+  reports_dir: p3/reports
 
 seed: 42
 
 bge_ft:
-  base_model: /home/lixuanlin2027/lixuanlin/project3/models/bge-base-zh-v1.5
-  output_dir: /home/lixuanlin2027/lixuanlin/project3/models/bge-base-zh-kuaisearch-ft
+  base_model: models/bge-base-zh-v1.5
+  output_dir: models/bge-base-zh-kuaisearch-ft
   epochs: 3
   per_gpu_batch_size: 256
   lr: 2.0e-5
@@ -31,8 +31,8 @@ hybrid:
   w_bge: 0.65
 
 lcrec:
-  backbone_model: /home/lixuanlin2027/lixuanlin/project3/models/mt5-base
-  output_dir: /home/lixuanlin2027/lixuanlin/project3/checkpoints/lcrec
+  backbone_model: models/mt5-base
+  output_dir: checkpoints/lcrec
   clusters: [512, 512, 512]
   kmeans_sample_size: 500000
   epochs: 4
@@ -45,14 +45,14 @@ lcrec:
   max_eval_queries: 4000
 
 rewrite_b5:
-  llm_model: /home/lixuanlin2027/lixuanlin/project3/models/Qwen2.5-7B-Instruct
+  llm_model: models/Qwen2.5-7B-Instruct
   batch_size: 64
   max_new_tokens: 64
   top_k: 50
 
 ranking:
-  features_dir: /home/lixuanlin2027/lixuanlin/project3/data/processed/rank_features
-  checkpoints_dir: /home/lixuanlin2027/lixuanlin/project3/checkpoints/ranking
+  features_dir: data/processed/rank_features
+  checkpoints_dir: checkpoints/ranking
   min_freq: 5
   seq_len_click: 20
   seq_len_buy: 10

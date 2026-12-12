@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 1 Step 2b (B2): Re-encode 6.63M items with fine-tuned BGE on Dual RTX 5090, rebuild Faiss, and evaluate."""
+"""Phase 1 Step 2b (B2): Re-encode 6.63M items with fine-tuned BGE on visible CUDA devices, rebuild Faiss, and evaluate."""
 import argparse
 import json
 import os
@@ -52,7 +52,7 @@ def _encode_worker(rank: int, model_path: str, docs_slice, out_part_path: str, b
     device = f"cuda:{rank}"
     torch.cuda.set_device(rank)
     tokenizer = AutoTokenizer.from_pretrained(model_path)
-    model = AutoModel.from_pretrained(model_path, dtype=torch.bfloat16).to(device)
+    model = AutoModel.from_pretrained(model_path, torch_dtype=torch.float16).to(device)
     model.eval()
 
     n = len(docs_slice)
@@ -102,7 +102,7 @@ def main():
     faiss_path = indices_dir / f"faiss_bge_ft_ivf{nlist}_flat.index"
 
     if not emb_path.exists():
-        print("[B2 Index] Loading 6.63M docs & encoding on Dual RTX 5090...")
+        print("[B2 Index] Loading 6.63M docs & encoding on visible CUDA devices...")
         docs = build_doc_texts(proc_dir)
         n = len(docs)
         n_gpus = torch.cuda.device_count()
@@ -157,7 +157,7 @@ def main():
 
     device = "cuda:0"
     tokenizer = AutoTokenizer.from_pretrained(model_path)
-    model = AutoModel.from_pretrained(model_path, dtype=torch.bfloat16).to(device)
+    model = AutoModel.from_pretrained(model_path, torch_dtype=torch.float16).to(device)
     model.eval()
     t_q = time.time()
     q_embs = []

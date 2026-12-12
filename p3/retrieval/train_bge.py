@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 1 Step 2a (B2): Fine-tune BGE-base-zh-v1.5 on KuaiSearch-Lite with Dual-RTX5090 DDP + All-Gather InfoNCE."""
+"""Phase 1 Step 2a (B2): Fine-tune BGE-base-zh-v1.5 on KuaiSearch-Lite with InfoNCE (optional DDP)."""
 import argparse
 import os
 import random
@@ -134,7 +134,7 @@ def main():
 
     pairs = build_train_pairs(proc_dir, max_pairs=max_pairs, seed=seed)
     tokenizer = AutoTokenizer.from_pretrained(base_model)
-    model = AutoModel.from_pretrained(base_model, dtype=torch.bfloat16).to(device)
+    model = AutoModel.from_pretrained(base_model, torch_dtype=torch.float32).to(device)
     # Pooler is unused when taking last_hidden_state[:, 0]; freeze it so DDP has zero unused parameters.
     for name, param in model.named_parameters():
         if "pooler" in name:
@@ -181,7 +181,7 @@ def main():
         for step, (enc, cur_bs) in enumerate(loader, 1):
             enc = {k: v.to(device, non_blocking=True) for k, v in enc.items()}
 
-            with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+            with torch.amp.autocast("cuda", enabled=False):
                 out_emb = F.normalize(model(**enc).last_hidden_state[:, 0], p=2, dim=-1)
                 q_emb, d_emb = out_emb[:cur_bs], out_emb[cur_bs:]
                 all_q = all_gather_with_grad(q_emb)
@@ -191,6 +191,8 @@ def main():
                 loss = 0.5 * (F.cross_entropy(logits, labels) + F.cross_entropy(logits.T, labels))
 
             optimizer.zero_grad(set_to_none=True)
+            if not torch.isfinite(loss).all():
+                raise FloatingPointError("Non-finite training loss")
             loss.backward()
             torch.nn.utils.clip_grad_norm_(trainable_params, 1.0)
             optimizer.step()

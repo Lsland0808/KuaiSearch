@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ -n "${CUDA_VISIBLE_DEVICES:-}" || "$(hostname)" == zgc-v100-36-61 ]]; then
+  echo "Legacy multi-GPU runner. Use p3/scripts/run_project3_v100.sh on a reserved GPU." >&2
+  exit 1
+fi
 
 # Project 3 Phase 1 Unattended Pipeline (B1-B5 Retrieval + B8-B10 Ranking + Auto Git Commit/Push)
 # Usage:
-#   tmux new-session -d -s phase1 'bash /home/lixuanlin2027/lixuanlin/project3/p3/scripts/run_phase1.sh'
+#   Use run_project3_v100.sh for the single-GPU pipeline.
 #   bash p3/scripts/run_phase1.sh [--from-step N] [--force]
 
-PROJ="/home/lixuanlin2027/lixuanlin/project3"
+PROJ="$(cd "$(dirname "$0")/../.." && pwd)"
 CFG="$PROJ/p3/configs/phase1.yaml"
 PY="$PROJ/.venv/bin/python"
 TORCHRUN="$PROJ/.venv/bin/torchrun"
@@ -90,7 +94,7 @@ step0_deps_and_models() {
 from modelscope import snapshot_download
 for cand in ["google/mt5-base", "AI-ModelScope/mt5-base"]:
     try:
-        p = snapshot_download(cand, local_dir="/home/lixuanlin2027/lixuanlin/project3/models/mt5-base")
+        p = snapshot_download(cand, local_dir="./models/mt5-base")
         print("Downloaded mt5-base from", cand, "to", p)
         break
     except Exception as e:
@@ -106,7 +110,7 @@ else:
   if [[ ! -f "$PROJ/models/Qwen2.5-7B-Instruct/config.json" ]]; then
     "$PY" -c '
 from modelscope import snapshot_download
-p = snapshot_download("Qwen/Qwen2.5-7B-Instruct", local_dir="/home/lixuanlin2027/lixuanlin/project3/models/Qwen2.5-7B-Instruct")
+p = snapshot_download("Qwen/Qwen2.5-7B-Instruct", local_dir="./models/Qwen2.5-7B-Instruct")
 print("Downloaded Qwen2.5-7B-Instruct to", p)
 '
   else

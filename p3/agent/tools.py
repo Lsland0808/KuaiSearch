@@ -85,7 +85,7 @@ class CatalogBackend:
         if not Path(bge_path).exists():
             bge_path = "models/bge-base-zh-v1.5"
         self.bge_tok = AutoTokenizer.from_pretrained(bge_path)
-        self.bge_mod = AutoModel.from_pretrained(bge_path, dtype=torch.bfloat16).to(self.device)
+        self.bge_mod = AutoModel.from_pretrained(bge_path, torch_dtype=torch.float16).to(self.device)
         self.bge_mod.eval()
         print(f"[CatalogBackend] BM25s + Faiss ({faiss_path.name}) + BGE ready in {time.time() - t0:.1f}s", flush=True)
 

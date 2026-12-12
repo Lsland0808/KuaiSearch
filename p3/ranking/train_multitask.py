@@ -131,6 +131,8 @@ def train_and_eval_mt(model_name: str, cfg: dict, meta: dict, tr, va, te, device
             p_c = torch.clamp(out[:, 0], 1e-6, 1.0 - 1e-6)
             p_b = torch.clamp(out[:, 1], 1e-6, 1.0 - 1e-6)
             loss = bce(p_c, yc) + bce(p_b, yb)
+            if not torch.isfinite(loss).all():
+                raise FloatingPointError("Non-finite training loss")
             loss.backward()
             opt.step()
             loss_sum += float(loss.item())

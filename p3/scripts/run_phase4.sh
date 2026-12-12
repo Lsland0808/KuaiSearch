@@ -13,8 +13,12 @@
 #   bash p3/scripts/run_phase4.sh --from-step 1 --force
 # ==============================================================================
 set -euo pipefail
+if [[ -n "${CUDA_VISIBLE_DEVICES:-}" || "$(hostname)" == zgc-v100-36-61 ]]; then
+  echo "Legacy multi-GPU runner. Use p3/scripts/run_project3_v100.sh on a reserved GPU." >&2
+  exit 1
+fi
 
-ROOT="/home/lixuanlin2027/lixuanlin/project3"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 
 PY="$ROOT/.venv/bin/python"

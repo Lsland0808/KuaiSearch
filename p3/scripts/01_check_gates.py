@@ -17,7 +17,7 @@ COMPLEX_QUERY_REGEX = (
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--config", default="configs/phase0.yaml")
+    parser.add_argument("--config", default="p3/configs/phase0.yaml")
     args = parser.parse_args()
 
     t0 = time.time()

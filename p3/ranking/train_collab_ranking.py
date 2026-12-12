@@ -193,6 +193,8 @@ def run_fuxictr_variant(
             opt.zero_grad(set_to_none=True)
             pred = torch.clamp(model(bd)["y_pred"].squeeze(-1), 1e-6, 1.0 - 1e-6)
             loss = bce(pred, y)
+            if not torch.isfinite(loss).all():
+                raise FloatingPointError("Non-finite training loss")
             loss.backward()
             opt.step()
         va_p = predict(va, bs * 2)
@@ -307,6 +309,8 @@ def run_ple_variant(
             loss = bce(torch.clamp(out[:, 0], 1e-6, 1.0 - 1e-6), yc) + bce(
                 torch.clamp(out[:, 1], 1e-6, 1.0 - 1e-6), yb
             )
+            if not torch.isfinite(loss).all():
+                raise FloatingPointError("Non-finite training loss")
             loss.backward()
             opt.step()
         va_c, va_b = predict(va, bs * 2)

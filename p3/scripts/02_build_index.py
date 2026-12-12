@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 0 Index Builder: 6.63M bm25s inverted index + Dual-RTX5090 BGE-base-zh-v1.5 Faiss index."""
+"""Phase 0 Index Builder: 6.63M bm25s inverted index + BGE-base-zh-v1.5 Faiss index."""
 import argparse
 import os
 import time
@@ -60,7 +60,7 @@ def _encode_worker(rank: int, world_size: int, model_name: str, docs_slice, out_
     device = f"cuda:{rank}"
     torch.cuda.set_device(rank)
     tokenizer = AutoTokenizer.from_pretrained(model_name, local_files_only=False)
-    model = AutoModel.from_pretrained(model_name, torch_dtype=torch.bfloat16).to(device)
+    model = AutoModel.from_pretrained(model_name, torch_dtype=torch.float16).to(device)
     model.eval()
 
     n = len(docs_slice)
@@ -164,7 +164,7 @@ def build_bge_faiss_index(docs, indices_dir: Path, cfg: dict):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--config", default="configs/phase0.yaml")
+    parser.add_argument("--config", default="p3/configs/phase0.yaml")
     parser.add_argument("--skip-bm25", action="store_true")
     parser.add_argument("--skip-bge", action="store_true")
     args = parser.parse_args()

@@ -228,7 +228,7 @@ def main():
 
     backbone = lcfg["backbone_model"]
     tokenizer = T5Tokenizer.from_pretrained(backbone, legacy=False)
-    model = MT5ForConditionalGeneration.from_pretrained(backbone, dtype=torch.bfloat16).to(device)
+    model = MT5ForConditionalGeneration.from_pretrained(backbone, torch_dtype=torch.float32).to(device)
     if world_size > 1:
         model = DDP(model, device_ids=[local_rank], find_unused_parameters=False)
 
@@ -258,9 +258,11 @@ def main():
         loss_sum = 0.0
         for step, batch in enumerate(loader, 1):
             batch = {k: v.to(device, non_blocking=True) for k, v in batch.items()}
-            with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+            with torch.amp.autocast("cuda", enabled=False):
                 loss = model(**batch).loss
             opt.zero_grad(set_to_none=True)
+            if not torch.isfinite(loss).all():
+                raise FloatingPointError("Non-finite training loss")
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step()

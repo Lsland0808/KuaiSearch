@@ -33,7 +33,7 @@ def _rewrite_worker(rank: int, model_path: str, queries_slice, batch_size: int, 
     tokenizer = AutoTokenizer.from_pretrained(model_path, padding_side="left")
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
-    model = AutoModelForCausalLM.from_pretrained(model_path, dtype=torch.bfloat16).to(device)
+    model = AutoModelForCausalLM.from_pretrained(model_path, torch_dtype=torch.float16).to(device)
     model.eval()
 
     rewritten, in_toks, out_toks = [], [], []
@@ -164,7 +164,7 @@ def main():
     device = "cuda:0"
     bge_path = cfg["bge_ft"]["output_dir"]
     bge_tok = AutoTokenizer.from_pretrained(bge_path)
-    bge_mod = AutoModel.from_pretrained(bge_path, dtype=torch.bfloat16).to(device)
+    bge_mod = AutoModel.from_pretrained(bge_path, torch_dtype=torch.float16).to(device)
     bge_mod.eval()
     q_embs = []
     with torch.inference_mode():

@@ -99,7 +99,7 @@ def compute_bge_sim(queries: list, item_ids: np.ndarray, indices_dir: Path, bge_
     if not Path(bge_model_path).exists():
         bge_model_path = "models/bge-base-zh-v1.5"
     tok = AutoTokenizer.from_pretrained(bge_model_path)
-    mod = AutoModel.from_pretrained(bge_model_path, dtype=torch.bfloat16).to(device)
+    mod = AutoModel.from_pretrained(bge_model_path, torch_dtype=torch.float16).to(device)
     mod.eval()
 
     q_vecs = []

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dual-RTX5090 batch LLM inference helper using native transformers bfloat16 (no vLLM required)."""
+"""Batch LLM inference helper using native transformers FP16 (no vLLM required)."""
 import json
 import os
 import tempfile
@@ -28,7 +28,7 @@ def _llm_worker(
     tokenizer = AutoTokenizer.from_pretrained(model_path, padding_side="left")
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
-    model = AutoModelForCausalLM.from_pretrained(model_path, dtype=torch.bfloat16).to(device)
+    model = AutoModelForCausalLM.from_pretrained(model_path, torch_dtype=torch.float16).to(device)
     model.eval()
 
     outputs, in_toks, out_toks = [], [], []
