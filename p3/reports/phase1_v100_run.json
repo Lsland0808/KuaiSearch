@@ -1,0 +1,48 @@
+{
+  "source": "ddc1d4c4052c0397ab20cb356fea84c42c269853",
+  "device": "Tesla V100 32GB",
+  "training": "FP32",
+  "inference": "FP16",
+  "steps": {
+    "phase1_00_eval_bm25": {
+      "seconds": 42.0,
+      "commit": "2f5bbeef129c13724e9a387ffd02a5bb09ee5505"
+    },
+    "phase1_01_train_bge": {
+      "seconds": 11181.25,
+      "commit": "2f5bbeef129c13724e9a387ffd02a5bb09ee5505"
+    },
+    "phase1_02_eval_bge_and_rebuild": {
+      "seconds": 2828.72,
+      "commit": "2f5bbeef129c13724e9a387ffd02a5bb09ee5505"
+    },
+    "phase1_03_eval_hybrid": {
+      "seconds": 4.96,
+      "commit": "2f5bbeef129c13724e9a387ffd02a5bb09ee5505"
+    },
+    "phase1_04_run_lcrec": {
+      "seconds": 16534.21,
+      "commit": "2f5bbeef129c13724e9a387ffd02a5bb09ee5505"
+    },
+    "phase1_05_eval_rewrite": {
+      "seconds": 210.32,
+      "commit": "2f5bbeef129c13724e9a387ffd02a5bb09ee5505"
+    },
+    "phase1_06_prepare_rank_features": {
+      "seconds": 448.93,
+      "commit": "2f5bbeef129c13724e9a387ffd02a5bb09ee5505"
+    },
+    "phase1_07_train_fuxictr": {
+      "seconds": 301.76,
+      "commit": "2f5bbeef129c13724e9a387ffd02a5bb09ee5505"
+    },
+    "phase1_08_train_multitask": {
+      "seconds": 367.44,
+      "commit": "ddc1d4c4052c0397ab20cb356fea84c42c269853"
+    },
+    "phase1_09_04_summarize_phase1": {
+      "seconds": 0.07,
+      "commit": "ddc1d4c4052c0397ab20cb356fea84c42c269853"
+    }
+  }
+}
