@@ -37,9 +37,9 @@ def main():
 
     # Evaluate H1-H4 verdicts automatically from real JSON outputs
     h1_emp = ours.get("agent_subset_test", {}).get("empty_candidate_rate")
-    h1_r50 = ours.get("by_query_complexity", {}).get("complex_multi_constraint", {}).get("Recall@50")
-    b4_r50 = b4.get("by_query_complexity", {}).get("complex_multi_constraint", {}).get("Recall@50")
-    h1_note = f"Complex R@50={fmt(h1_r50)} vs B4={fmt(b4_r50)}, empty_rate={fmt(h1_emp)}"
+    h1_r50 = ours.get("agent_subset_test", {}).get("Recall@50")
+    b4_r50 = b4.get("agent_subset_test", {}).get("Recall@50")
+    h1_note = f"Agent 子集 R@50={fmt(h1_r50)} vs B4={fmt(b4_r50)}, empty_rate={fmt(h1_emp)}"
 
     h2_d = p3_bs.get("exp2_tier3_vs_tier2", {}).get("PLE_Tier3_vs_Tier2", {})
     h2_g = h2_d.get("GAUC", {})
@@ -70,7 +70,7 @@ def main():
         "",
         "## 二、实验 5：Complexity Router 帕累托前沿（`GAUC / NDCG@10` vs 延迟 & Token 成本）",
         "",
-        "| 阈值 $\\tau$ | 慢路径占比 | CTR-AUC | CTR-GAUC | NDCG@10 | GAUC 损失(%) | 平均延迟(ms) | 延迟降幅(%) | 平均 Token | Token 降幅(%) |",
+        "| 阈值 $\\tau$ | 慢路径占比 | CTR-AUC | CTR-GAUC | NDCG@10 | GAUC 损失(%) | 估算平均延迟(ms) | 延迟降幅(%) | 平均 Token | Token 降幅(%) |",
         "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
 

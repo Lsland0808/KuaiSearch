@@ -129,7 +129,7 @@ def main():
     p_complex_sess = clf.predict_proba(X_te_s)[:, 1]
     router_ms_per_q = (time.time() - t_rt) * 1000.0 / max(len(te_sess), 1)
     sess_to_prob = dict(zip(te_sess["session_id"].astype(int).tolist(), p_complex_sess.tolist()))
-    row_p_complex = np.array([sess_to_prob[int(s)] for s in sids], dtype=np.float32)
+    row_p_complex = np.array([sess_to_prob[int(s)] for s in sids], dtype=np.float64)
 
     # Sweep thresholds to generate Pareto frontier
     pareto_rows = []

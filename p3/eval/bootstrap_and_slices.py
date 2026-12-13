@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Dict
 
 import numpy as np
+import pyarrow.parquet as pq
 import yaml
 from sklearn.metrics import roc_auc_score
 
@@ -149,6 +150,11 @@ def main():
     y_click = np.load(feat_dir / "y_click.npy")
     y_buy = np.load(feat_dir / "y_buy.npy")
     sids = np.load(feat_dir / "session_id.npy")
+    rank = pq.read_table(Path(cfg["paths"]["processed_dir"]) / "agent_subset_test_rank.parquet",
+                         columns=["session_id", "is_clicked", "is_purchased"])
+    for key, values in (("session_id", sids), ("is_clicked", y_click), ("is_purchased", y_buy)):
+        if not np.array_equal(rank[key].to_numpy(), values):
+            raise ValueError(f"Misaligned {key}. Rebuild Phase 3 features and predictions.")
     slices = {
         scol: np.load(feat_dir / f"slice_{scol}.npy")
         for scol in ["query_complexity", "user_activity", "item_popularity", "price_completeness"]
@@ -159,7 +165,10 @@ def main():
 
     def load_pred(name: str):
         p = pred_dir / name
-        return np.load(p) if p.exists() else None
+        values = np.load(p)
+        if values.shape != y_click.shape or not np.isfinite(values).all():
+            raise ValueError(f"Invalid prediction vector: {p}")
+        return values
 
     preds = {
         "din_t3": load_pred("din_tier3_ctr.npy"),
@@ -178,7 +187,9 @@ def main():
         "ple_wo_intent_tags_ctr": load_pred("ple_tier4_wo_intent_tags_ctr.npy"),
     }
     t2_path = agent_dir / "tier2_llm_preds_test.npy"
-    t2_pred = np.load(t2_path) if (t2_path.exists() and len(np.load(t2_path)) == len(y_click)) else None
+    t2_pred = np.load(t2_path)
+    if t2_pred.shape != y_click.shape or not np.isfinite(t2_pred).all():
+        raise ValueError(f"Invalid Tier 2 predictions: {t2_path}")
 
     out = {"n_resamples": n_res, "exp2_tier3_vs_tier2": {}, "exp3_tier4_vs_tier3": {}, "exp3_ablations": {}, "exp4_slices": {}}
 

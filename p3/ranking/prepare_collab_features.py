@@ -154,9 +154,10 @@ def load_joined_df(proc_dir: Path, rank_parquet: Path, ev_parquet: Path, smoke: 
             r.user_activity,
             r.item_popularity,
             r.price_completeness
-        FROM read_parquet('{rank_parquet}') r
+        FROM read_parquet('{rank_parquet}', file_row_number=true) r
         LEFT JOIN read_parquet('{proc_dir / "items_enriched.parquet"}') ie ON r.target_item_id = ie.item_id
         LEFT JOIN read_parquet('{proc_dir / "users_clean.parquet"}') u ON r.user_id = u.user_id
+        ORDER BY r.file_row_number
     """).df()
 
     if smoke > 0:
@@ -186,6 +187,12 @@ def load_joined_df(proc_dir: Path, rank_parquet: Path, ev_parquet: Path, smoke: 
     else:
         ev = pq.read_table(ev_parquet).to_pandas()
         assert len(ev) == len(df), f"Row mismatch: rank={len(df)} vs evidence={len(ev)}"
+
+    # Agent evidence and Tier 2 scores follow physical rank Parquet order.
+    if ev_parquet.exists():
+        for key in ("session_id", "target_item_id"):
+            if not np.array_equal(df[key].to_numpy(), ev[key].to_numpy()):
+                raise ValueError(f"Agent evidence is misaligned on {key}: {ev_parquet}")
 
     df["has_explicit_budget"] = ev["has_explicit_budget"].to_numpy().astype(np.int32)
     # Map three-state {-1, 0, +1} -> {1, 2, 3} (0 reserved for PAD)
@@ -311,7 +318,7 @@ def main():
         np.save(sd / "session_id.npy", df["session_id"].to_numpy(dtype=np.int64))
         if split_name == "test":
             for scol in ["query_complexity", "user_activity", "item_popularity", "price_completeness"]:
-                np.save(sd / f"slice_{scol}.npy", df[scol].fillna("unknown").astype(str).to_numpy())
+                np.save(sd / f"slice_{scol}.npy", df[scol].fillna("unknown").to_numpy(dtype=str), allow_pickle=False)
 
     encode_and_save("train", df_tr, tr_dense_raw)
     encode_and_save("val", df_va, va_dense_raw)
