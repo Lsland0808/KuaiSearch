@@ -1,0 +1,46 @@
+{
+  "method": "B6a_Fixed_Workflow",
+  "n_total_sessions": 4000,
+  "smoke": 0,
+  "elapsed_sec": 855.84,
+  "parse_ok_rate": 1.0,
+  "avg_tool_turns": 1.0,
+  "avg_ms_per_query": 211.77,
+  "avg_in_tokens": 266.12,
+  "avg_out_tokens": 75.42,
+  "agent_subset_test": {
+    "n_sessions": 2052,
+    "Recall@10": 0.08254323784294544,
+    "Recall@50": 0.1858877358752934,
+    "Recall@100": 0.1858877358752934,
+    "HR@10": 0.12134502923976608,
+    "HR@50": 0.24853801169590642,
+    "HR@100": 0.24853801169590642,
+    "empty_candidate_rate": 0.05125,
+    "constrained_sessions": 3437,
+    "CSR_strict@10": 0.9403549607215596,
+    "CSR_non_violation@10": 0.9403549607215596
+  },
+  "by_query_complexity": {
+    "simple_short": {
+      "n_sessions": 1161,
+      "Recall@10": 0.07181288182580173,
+      "Recall@50": 0.1706192290817614,
+      "Recall@100": 0.1706192290817614,
+      "HR@10": 0.10508182601205857,
+      "HR@50": 0.223083548664944,
+      "HR@100": 0.223083548664944,
+      "empty_candidate_rate": 0.03773
+    },
+    "complex_multi_constraint": {
+      "n_sessions": 891,
+      "Recall@10": 0.09652521689558727,
+      "Recall@50": 0.2057830629092897,
+      "Recall@100": 0.2057830629092897,
+      "HR@10": 0.1425364758698092,
+      "HR@50": 0.28170594837261503,
+      "HR@100": 0.28170594837261503,
+      "empty_candidate_rate": 0.06966
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "note": "Independent Hard Multi-Constraint Stress Set (STRICTLY SEPARATED from Native 4K Test Set)",
+  "n_queries": 500,
+  "elapsed_sec": 601.94,
+  "B4_Hybrid_RuleFilter": {
+    "n_sessions": 500,
+    "Recall@10": 0.22556288156288157,
+    "Recall@50": 0.43798848373848376,
+    "Recall@100": 0.43798848373848376,
+    "HR@10": 0.312,
+    "HR@50": 0.556,
+    "HR@100": 0.556,
+    "empty_candidate_rate": 0.0,
+    "constrained_sessions": 500,
+    "CSR_strict@10": 0.3118,
+    "CSR_non_violation@10": 0.6665999999999999,
+    "anchor_has_price": {
+      "n": 300,
+      "Recall@50": 0.3792,
+      "empty_rate": 0.0
+    },
+    "anchor_price_unknown": {
+      "n": 200,
+      "Recall@50": 0.5261,
+      "empty_rate": 0.0
+    }
+  },
+  "B6a_Strict_NoUnknown_NoRelax": {
+    "n_sessions": 500,
+    "Recall@10": 0.18736666666666668,
+    "Recall@50": 0.22848333333333334,
+    "Recall@100": 0.22848333333333334,
+    "HR@10": 0.268,
+    "HR@50": 0.328,
+    "HR@100": 0.328,
+    "empty_candidate_rate": 0.094,
+    "constrained_sessions": 500,
+    "CSR_strict@10": 0.8267753968253967,
+    "CSR_non_violation@10": 0.8455753968253968,
+    "anchor_has_price": {
+      "n": 300,
+      "Recall@50": 0.3599,
+      "empty_rate": 0.0633
+    },
+    "anchor_price_unknown": {
+      "n": 200,
+      "Recall@50": 0.0314,
+      "empty_rate": 0.14
+    }
+  },
+  "Ours_Agentic_ThreeState_Relax": {
+    "n_sessions": 500,
+    "Recall@10": 0.22035476190476191,
+    "Recall@50": 0.39627803307803305,
+    "Recall@100": 0.39627803307803305,
+    "HR@10": 0.31,
+    "HR@50": 0.52,
+    "HR@100": 0.52,
+    "empty_candidate_rate": 0.0,
+    "constrained_sessions": 500,
+    "CSR_strict@10": 0.7352000000000001,
+    "CSR_non_violation@10": 0.92,
+    "anchor_has_price": {
+      "n": 300,
+      "Recall@50": 0.4124,
+      "empty_rate": 0.0
+    },
+    "anchor_price_unknown": {
+      "n": 200,
+      "Recall@50": 0.3722,
+      "empty_rate": 0.0
+    }
+  }
+}

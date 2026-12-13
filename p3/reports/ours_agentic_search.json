@@ -1,0 +1,53 @@
+{
+  "method": "Ours_Agentic_Search",
+  "n_total_sessions": 4000,
+  "smoke": 0,
+  "elapsed_sec": 1534.57,
+  "parse_ok_rate": 1.0,
+  "avg_tool_turns": 1.479,
+  "relax_level_dist": {
+    "0": 3887,
+    "1": 0,
+    "2": 1,
+    "3": 20,
+    "4": 92
+  },
+  "avg_ms_per_query": 369.79,
+  "avg_in_tokens": 571.25,
+  "avg_out_tokens": 100.36,
+  "agent_subset_test": {
+    "n_sessions": 2052,
+    "Recall@10": 0.0887120162704958,
+    "Recall@50": 0.21026407022969795,
+    "Recall@100": 0.21026407022969795,
+    "HR@10": 0.1301169590643275,
+    "HR@50": 0.2797270955165692,
+    "HR@100": 0.2797270955165692,
+    "empty_candidate_rate": 0.0,
+    "constrained_sessions": 3437,
+    "CSR_strict@10": 0.9100669188245561,
+    "CSR_non_violation@10": 0.963631073610707
+  },
+  "by_query_complexity": {
+    "simple_short": {
+      "n_sessions": 1161,
+      "Recall@10": 0.07561707361448963,
+      "Recall@50": 0.1938114689406679,
+      "Recall@100": 0.1938114689406679,
+      "HR@10": 0.1111111111111111,
+      "HR@50": 0.2532299741602067,
+      "HR@100": 0.2532299741602067,
+      "empty_candidate_rate": 0.0
+    },
+    "complex_multi_constraint": {
+      "n_sessions": 891,
+      "Recall@10": 0.10577512336771597,
+      "Recall@50": 0.23170230827297952,
+      "Recall@100": 0.23170230827297952,
+      "HR@10": 0.15488215488215487,
+      "HR@50": 0.31425364758698093,
+      "HR@100": 0.31425364758698093,
+      "empty_candidate_rate": 0.0
+    }
+  }
+}

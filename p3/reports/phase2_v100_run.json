@@ -1,0 +1,52 @@
+{
+  "source": "ddc1d4c4052c0397ab20cb356fea84c42c269853",
+  "device": "Tesla V100 32GB",
+  "training": "FP32",
+  "inference": "FP16",
+  "steps": {
+    "phase2_00_run_b6_baselines": {
+      "seconds": 1489.04,
+      "commit": "991a33cbd036e10131034f6faf42bc30b684130e"
+    },
+    "phase2_01_run_agentic_search": {
+      "seconds": 1542.14,
+      "commit": "991a33cbd036e10131034f6faf42bc30b684130e"
+    },
+    "phase2_02_build_stress_set": {
+      "seconds": 610.78,
+      "commit": "991a33cbd036e10131034f6faf42bc30b684130e"
+    },
+    "phase2_03_extract_intent_features": {
+      "seconds": 6801.44,
+      "commit": "991a33cbd036e10131034f6faf42bc30b684130e"
+    },
+    "phase2_04_eval_tier2_llm_rank": {
+      "seconds": 8630.92,
+      "commit": "991a33cbd036e10131034f6faf42bc30b684130e"
+    },
+    "phase2_05_05_summarize_phase2": {
+      "seconds": 0.07,
+      "commit": "991a33cbd036e10131034f6faf42bc30b684130e"
+    },
+    "smoke_build_stress_set": {
+      "seconds": 108.17,
+      "commit": "991a33cbd036e10131034f6faf42bc30b684130e"
+    },
+    "smoke_eval_tier2_llm_rank": {
+      "seconds": 105.82,
+      "commit": "991a33cbd036e10131034f6faf42bc30b684130e"
+    },
+    "smoke_extract_intent_features": {
+      "seconds": 68.4,
+      "commit": "991a33cbd036e10131034f6faf42bc30b684130e"
+    },
+    "smoke_run_agentic_search": {
+      "seconds": 60.1,
+      "commit": "991a33cbd036e10131034f6faf42bc30b684130e"
+    },
+    "smoke_run_b6_baselines": {
+      "seconds": 71.79,
+      "commit": "991a33cbd036e10131034f6faf42bc30b684130e"
+    }
+  }
+}
