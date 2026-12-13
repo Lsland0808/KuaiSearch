@@ -1,0 +1,159 @@
+{
+  "model_used": "PLE",
+  "router_inference_ms_per_query": 0.0041,
+  "fast_path_ms": 15.0,
+  "slow_path_ms": 369.79,
+  "slow_path_tokens": 671.61,
+  "all_slow_reference": {
+    "CTR_AUC": 0.52921,
+    "CTR_GAUC": 0.52167,
+    "NDCG@10": 0.34863
+  },
+  "recommended_operating_point": {
+    "threshold": 0.9,
+    "slow_path_ratio": 0.2397,
+    "CTR_AUC": 0.5381,
+    "CTR_GAUC": 0.52211,
+    "NDCG@10": 0.34659,
+    "gauc_drop_vs_all_slow_pct": -0.083,
+    "avg_latency_ms": 100.06,
+    "latency_saving_pct": 72.94,
+    "avg_tokens": 258.63,
+    "token_saving_pct": 61.49
+  },
+  "pareto_frontier": [
+    {
+      "threshold": 0.0,
+      "slow_path_ratio": 1.0,
+      "CTR_AUC": 0.52921,
+      "CTR_GAUC": 0.52167,
+      "NDCG@10": 0.34863,
+      "gauc_drop_vs_all_slow_pct": 0.0,
+      "avg_latency_ms": 369.79,
+      "latency_saving_pct": -0.0,
+      "avg_tokens": 671.62,
+      "token_saving_pct": -0.0
+    },
+    {
+      "threshold": 0.1,
+      "slow_path_ratio": 0.6115,
+      "CTR_AUC": 0.53508,
+      "CTR_GAUC": 0.52175,
+      "NDCG@10": 0.35091,
+      "gauc_drop_vs_all_slow_pct": -0.015,
+      "avg_latency_ms": 231.96,
+      "latency_saving_pct": 37.27,
+      "avg_tokens": 516.03,
+      "token_saving_pct": 23.17
+    },
+    {
+      "threshold": 0.2,
+      "slow_path_ratio": 0.5255,
+      "CTR_AUC": 0.53669,
+      "CTR_GAUC": 0.52543,
+      "NDCG@10": 0.35238,
+      "gauc_drop_vs_all_slow_pct": -0.721,
+      "avg_latency_ms": 201.45,
+      "latency_saving_pct": 45.52,
+      "avg_tokens": 479.55,
+      "token_saving_pct": 28.6
+    },
+    {
+      "threshold": 0.3,
+      "slow_path_ratio": 0.5035,
+      "CTR_AUC": 0.53651,
+      "CTR_GAUC": 0.52627,
+      "NDCG@10": 0.35074,
+      "gauc_drop_vs_all_slow_pct": -0.882,
+      "avg_latency_ms": 193.64,
+      "latency_saving_pct": 47.63,
+      "avg_tokens": 467.48,
+      "token_saving_pct": 30.39
+    },
+    {
+      "threshold": 0.4,
+      "slow_path_ratio": 0.5025,
+      "CTR_AUC": 0.53648,
+      "CTR_GAUC": 0.52641,
+      "NDCG@10": 0.35101,
+      "gauc_drop_vs_all_slow_pct": -0.909,
+      "avg_latency_ms": 193.29,
+      "latency_saving_pct": 47.73,
+      "avg_tokens": 466.84,
+      "token_saving_pct": 30.49
+    },
+    {
+      "threshold": 0.5,
+      "slow_path_ratio": 0.3995,
+      "CTR_AUC": 0.53975,
+      "CTR_GAUC": 0.52672,
+      "NDCG@10": 0.35115,
+      "gauc_drop_vs_all_slow_pct": -0.967,
+      "avg_latency_ms": 156.74,
+      "latency_saving_pct": 57.61,
+      "avg_tokens": 414.91,
+      "token_saving_pct": 38.22
+    },
+    {
+      "threshold": 0.6,
+      "slow_path_ratio": 0.3977,
+      "CTR_AUC": 0.53928,
+      "CTR_GAUC": 0.52624,
+      "NDCG@10": 0.35102,
+      "gauc_drop_vs_all_slow_pct": -0.876,
+      "avg_latency_ms": 156.12,
+      "latency_saving_pct": 57.78,
+      "avg_tokens": 413.65,
+      "token_saving_pct": 38.41
+    },
+    {
+      "threshold": 0.7,
+      "slow_path_ratio": 0.3445,
+      "CTR_AUC": 0.53792,
+      "CTR_GAUC": 0.52297,
+      "NDCG@10": 0.34808,
+      "gauc_drop_vs_all_slow_pct": -0.248,
+      "avg_latency_ms": 137.23,
+      "latency_saving_pct": 62.89,
+      "avg_tokens": 356.96,
+      "token_saving_pct": 46.85
+    },
+    {
+      "threshold": 0.8,
+      "slow_path_ratio": 0.314,
+      "CTR_AUC": 0.53803,
+      "CTR_GAUC": 0.52241,
+      "NDCG@10": 0.34732,
+      "gauc_drop_vs_all_slow_pct": -0.142,
+      "avg_latency_ms": 126.41,
+      "latency_saving_pct": 65.82,
+      "avg_tokens": 335.45,
+      "token_saving_pct": 50.05
+    },
+    {
+      "threshold": 0.9,
+      "slow_path_ratio": 0.2397,
+      "CTR_AUC": 0.5381,
+      "CTR_GAUC": 0.52211,
+      "NDCG@10": 0.34659,
+      "gauc_drop_vs_all_slow_pct": -0.083,
+      "avg_latency_ms": 100.06,
+      "latency_saving_pct": 72.94,
+      "avg_tokens": 258.63,
+      "token_saving_pct": 61.49
+    },
+    {
+      "threshold": 1.0,
+      "slow_path_ratio": 0.001,
+      "CTR_AUC": 0.5351,
+      "CTR_GAUC": 0.51655,
+      "NDCG@10": 0.34231,
+      "gauc_drop_vs_all_slow_pct": 0.982,
+      "avg_latency_ms": 15.36,
+      "latency_saving_pct": 95.85,
+      "avg_tokens": 1.2,
+      "token_saving_pct": 99.82
+    }
+  ],
+  "elapsed_sec": 28.96
+}

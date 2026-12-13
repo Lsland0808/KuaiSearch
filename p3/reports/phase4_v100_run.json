@@ -1,0 +1,20 @@
+{
+  "source": "70720ab9f68b065f2d61781edf6c2075ca2f9039",
+  "device": "Tesla V100 32GB",
+  "training": "FP32",
+  "inference": "FP16",
+  "steps": {
+    "phase4_00_complexity_router": {
+      "seconds": 32.74,
+      "commit": "83697eecb150bea2f08eaf829a12125f9f32b47f"
+    },
+    "phase4_01_export_case_studies": {
+      "seconds": 12.61,
+      "commit": "83697eecb150bea2f08eaf829a12125f9f32b47f"
+    },
+    "phase4_02_07_summarize_final": {
+      "seconds": 0.06,
+      "commit": "83697eecb150bea2f08eaf829a12125f9f32b47f"
+    }
+  }
+}
