@@ -1,0 +1,28 @@
+{
+  "source": "70720ab9f68b065f2d61781edf6c2075ca2f9039",
+  "device": "Tesla V100 32GB",
+  "training": "FP32",
+  "inference": "FP16",
+  "steps": {
+    "phase3_00_prepare_collab_features": {
+      "seconds": 21.59,
+      "commit": "70720ab9f68b065f2d61781edf6c2075ca2f9039"
+    },
+    "phase3_01_train_collab_ranking": {
+      "seconds": 33.32,
+      "commit": "70720ab9f68b065f2d61781edf6c2075ca2f9039"
+    },
+    "phase3_02_train_collab_ranking": {
+      "seconds": 45.64,
+      "commit": "70720ab9f68b065f2d61781edf6c2075ca2f9039"
+    },
+    "phase3_03_bootstrap_and_slices": {
+      "seconds": 113.41,
+      "commit": "70720ab9f68b065f2d61781edf6c2075ca2f9039"
+    },
+    "phase3_04_06_summarize_phase3": {
+      "seconds": 0.07,
+      "commit": "70720ab9f68b065f2d61781edf6c2075ca2f9039"
+    }
+  }
+}
