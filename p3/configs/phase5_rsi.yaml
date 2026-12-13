@@ -1,0 +1,7 @@
+seed: 42
+rounds: 5
+patience: 2
+groups: [naive, rrsi, no_guard, no_history, no_cost, prompt_only, retrieval_only, no_rank]
+gate: {gain: 0.002, cost: 0.03, bloat: 0.005, bootstrap: 500}
+bootstrap: 1000
+batch_size: 48
