@@ -10,13 +10,29 @@ import torch
 import yaml
 from sklearn.metrics import roc_auc_score
 from torch_rechub.basic.features import DenseFeature, SparseFeature
-from torch_rechub.models.multi_task import ESMM, PLE
+from torch_rechub.basic.layers import EmbeddingLayer, MLP
+from torch_rechub.models.multi_task import PLE
 
 from metrics import evaluate_binary_predictions, evaluate_by_slices
 
 
-USER_SPARSE = {"user_id", "search_entrance", "gender", "age_bucket"}
-USER_DENSE = {"log_fan", "log_follow"}
+class MixedESMM(torch.nn.Module):
+    """Share mixed features across towers and expose CTR and joint purchase probability."""
+
+    def __init__(self, features):
+        super().__init__()
+        self.features = features
+        self.embedding = EmbeddingLayer(features)
+        width = sum(f.embed_dim for f in features)
+        self.tower_cvr = MLP(width, dims=[256, 128, 64], dropout=0.1)
+        self.tower_ctr = MLP(width, dims=[256, 128, 64], dropout=0.1)
+
+    def forward(self, x):
+        # The unsqueezed torch-rechub path omits dense fields.
+        inputs = self.embedding(x, self.features, squeeze_dim=True)
+        cvr = torch.sigmoid(self.tower_cvr(inputs))
+        ctr = torch.sigmoid(self.tower_ctr(inputs))
+        return torch.cat((ctr, ctr * cvr), dim=1)
 
 
 def load_split(feat_dir: Path, split: str):
@@ -73,23 +89,11 @@ def train_and_eval_mt(model_name: str, cfg: dict, meta: dict, tr, va, te, device
     vsz = meta["vocab_sizes"]
     emb_dim = int(cfg["ranking"]["embed_dim"])
 
-    all_feats, user_feats, item_feats = [], [], []
-    for col in sparse_cols:
-        f = SparseFeature(col, vocab_size=int(vsz[col]), embed_dim=emb_dim)
-        all_feats.append(f)
-        (user_feats if col in USER_SPARSE else item_feats).append(f)
-    for col in dense_cols:
-        f = DenseFeature(col)
-        all_feats.append(f)
-        (user_feats if col in USER_DENSE else item_feats).append(f)
+    all_feats = [SparseFeature(col, vocab_size=int(vsz[col]), embed_dim=emb_dim) for col in sparse_cols]
+    all_feats.extend(DenseFeature(col) for col in dense_cols)
 
     if model_name == "ESMM":
-        model = ESMM(
-            user_features=user_feats,
-            item_features=item_feats,
-            cvr_params={"dims": [256, 128, 64], "dropout": 0.1},
-            ctr_params={"dims": [256, 128, 64], "dropout": 0.1},
-        ).to(device)
+        model = MixedESMM(all_feats).to(device)
     elif model_name == "PLE":
         model = PLE(
             features=all_feats,
