@@ -1,6 +1,11 @@
 seed: 42
-rounds: 5
-patience: 2
+rounds: 12
+patience: 6
+candidates: 5
+pair_rounds: 6
+split_sizes: {guard: 3000, evolve: 600, synthetic: 200}
+smoke_sizes: {guard: 50, evolve: 80, synthetic: 20}
+v1_splits: runs/phase5/full-v1/splits
 groups: [naive, rrsi, no_guard, no_history, no_cost, prompt_only, retrieval_only, no_rank]
 gate: {gain: 0.002, cost: 0.03, bloat: 0.005, bootstrap: 500}
 bootstrap: 1000

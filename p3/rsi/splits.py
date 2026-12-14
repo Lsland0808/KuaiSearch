@@ -1,14 +1,53 @@
 """Select complete train sessions without inspecting holdout labels."""
 
+import hashlib
 from pathlib import Path
-import json, hashlib
+
 import duckdb
 import pandas as pd
+from rsi_common import read, save
 
 DATA = Path("data/processed")
 
 
-def split(out, smoke=False):
+def checksum(path):
+    with path.open("rb") as stream:
+        return (
+            hashlib.file_digest(stream, "sha256").hexdigest()
+            if hasattr(hashlib, "file_digest")
+            else hashlib.sha256(stream.read()).hexdigest()
+        )
+
+
+def verify_splits(out, cfg, smoke=False):
+    info = read(out / "audit.json")
+    sizes = cfg["smoke_sizes" if smoke else "split_sizes"]
+    for name, n in sizes.items():
+        if info[name]["n"] != n:
+            raise ValueError(f"Unexpected {name} size")
+    required = {
+        "guard.parquet",
+        "evolve.parquet",
+        "synthetic.parquet",
+        "guard_rank.parquet",
+        "evolve_rank.parquet",
+    }
+    if (
+        set(info["files"]) != required
+        or not info["intersections"]
+        or any(info["intersections"].values())
+    ):
+        raise ValueError("Incomplete or overlapping splits")
+    for name, expected in info["files"].items():
+        if checksum(out / name) != expected:
+            raise ValueError(f"Split changed: {name}")
+
+
+def id_hash(sample):
+    return hashlib.sha256(sample.session_id.values.tobytes()).hexdigest()
+
+
+def split(out, cfg, smoke=False):
     out.mkdir(exist_ok=True, parents=True)
     db = duckdb.connect(config={"threads": 8})
     for name in [
@@ -18,7 +57,7 @@ def split(out, smoke=False):
         "agent_subset_test_sessions",
     ]:
         db.execute(
-            f"CREATE VIEW {name} AS SELECT * FROM 'data/processed/{name}.parquet'"
+            f"CREATE VIEW {name} AS SELECT {'user_id,session_id' if name.startswith('agent_subset') else '*'} FROM '{DATA}/{name}.parquet'"
         )
     base = db.sql(
         """
@@ -41,30 +80,78 @@ def split(out, smoke=False):
     """
     ).df()
     print("eligible users:", len(base))
-    assert base.session_id.is_unique
-    sizes = [50, 80, 20] if smoke else [500, 600, 200]
-    seen = set()
-    summary = {}
-    for name, n in zip(["guard", "evolve", "synthetic"], sizes):
-        pool = base
-        if name == "synthetic":
-            pool = base[
-                base.clicked_item_ids.map(lambda x: x is not None and len(x) > 0)
-            ]
-        strata = pool.groupby(["activity", "query_complexity"])
-        # Systematic proportional allocation in randomized order within each stratum.
-        pos = (strata.cumcount() + 0.5) / strata.user_id.transform("size")
-        sample = pool.loc[pos.sort_values().index[:n]].sample(frac=1, random_state=42)
-        assert len(sample) == n and not seen.intersection(sample.user_id)
-        seen.update(sample.user_id)
-        base = base.drop(index=sample.index)
-        sample = sample.reset_index(drop=True)
-        if name == "synthetic":
+    if not base.session_id.is_unique:
+        raise ValueError("Ambiguous training sessions")
+    sizes = cfg["smoke_sizes" if smoke else "split_sizes"]
+    excluded = {
+        name: db.sql(f"SELECT user_id, session_id FROM {name}").df()
+        for name in ["agent_subset_train", "agent_subset_test_sessions"]
+    }
+    summary = {"eligible": len(base), "intersections": {}}
+    fixed = {}
+    if not smoke:
+        previous = Path(cfg["v1_splits"])
+        audit = read(previous / "audit.json")
+        for name, n in [("guard", 500), ("evolve", 600), ("synthetic", 200)]:
+            frame = pd.read_parquet(previous / f"{name}.parquet")
+            if (
+                len(frame) != n
+                or id_hash(frame) != audit[name]["ids"]
+                or not frame.user_id.is_unique
+                or not frame.session_id.is_unique
+            ):
+                raise ValueError(f"Invalid v1 split: {name}")
+            if (
+                len(
+                    base.merge(
+                        frame[["user_id", "session_id"]], on=["user_id", "session_id"]
+                    )
+                )
+                != n
+            ):
+                raise ValueError(f"v1 {name} outside eligible training pool")
+            base = base[~base.user_id.isin(frame.user_id)]
+            if name == "guard":
+                excluded["v1_guard"] = frame
+                summary["v1_guard_ids"] = id_hash(frame)
+            else:
+                fixed[name] = frame
+    for name in ["guard", "evolve", "synthetic"]:
+        n = sizes[name]
+        if name in fixed:
+            sample = fixed[name]
+        else:
+            pool = base
+            if name == "synthetic":
+                pool = base[
+                    base.clicked_item_ids.map(lambda x: x is not None and len(x) > 0)
+                ]
+            strata = pool.groupby(["activity", "query_complexity"], dropna=False)
+            pos = (strata.cumcount() + 0.5) / strata.user_id.transform("size")
+            sample = pool.loc[pos.sort_values(kind="stable").index[:n]].sample(
+                frac=1, random_state=cfg["seed"]
+            )
+            base = base.drop(index=sample.index)
+            sample = sample.reset_index(drop=True)
+        if (
+            len(sample) != n
+            or not sample.user_id.is_unique
+            or not sample.session_id.is_unique
+        ):
+            raise ValueError(f"Insufficient unique {name} sessions: {len(sample)}/{n}")
+        for other, frame in excluded.items():
+            for key in ["user_id", "session_id"]:
+                overlap = int(sample[key].isin(frame[key]).sum())
+                summary["intersections"][f"{name}/{other}/{key}"] = overlap
+                if overlap:
+                    raise ValueError(f"Overlap {name}/{other}/{key}: {overlap}")
+        excluded[name] = sample
+        if name == "synthetic" and name not in fixed:
             db.register("src", sample)
             sample = db.sql(
-                """
+                f"""
                 SELECT src.*, price_median_yuan,brand_name,category_level3_name
-                FROM src LEFT JOIN 'data/processed/items_enriched.parquet'
+                FROM src LEFT JOIN '{DATA}/items_enriched.parquet'
                 ON item_id=clicked_item_ids[1] ORDER BY session_id
             """
             ).df()
@@ -86,8 +173,9 @@ def split(out, smoke=False):
 
             sample["query"] = sample.apply(construct, axis=1)
             sample["query_complexity"] = "complex_multi_constraint"
-        else:
-            assert sample.both_labels.sum() > 0
+        elif name != "synthetic":
+            if not sample.both_labels.sum():
+                raise ValueError(f"No mixed labels: {name}")
             db.register("ids", sample[["user_id", "session_id"]])
             db.execute(
                 f"""COPY (SELECT r.* FROM rank_clean r JOIN ids USING(user_id,session_id)
@@ -107,8 +195,9 @@ def split(out, smoke=False):
             .size()
             .rename(index=str)
             .to_string(),
-            ids=hashlib.sha256(sample.session_id.values.tobytes()).hexdigest(),
+            ids=id_hash(sample),
         )
     db.close()
     print("split audit", summary)
-    (out / "audit.json").write_text(json.dumps(summary, indent=2))
+    summary["files"] = {p.name: checksum(p) for p in out.glob("*.parquet")}
+    save(out / "audit.json", summary)

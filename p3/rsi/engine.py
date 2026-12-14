@@ -1,63 +1,23 @@
 """Single-GPU adapters for Phase 2 execution and Phase 3 frozen scoring."""
 
-import json, time, hashlib, sys, subprocess
+import json
+import subprocess
+import sys
+import time
 from pathlib import Path
+
+import extract_intent_features as features
 import numpy as np
 import pandas as pd
-import torch
-import yaml
-from transformers import AutoTokenizer, AutoModelForCausalLM
 import run_agentic_search as engine
-import extract_intent_features as features
+import torch
 import train_collab_ranking as rank
-from tools import CatalogBackend
+import yaml
 from bootstrap_and_slices import precompute_session_stats
-from schema import INTENT_SYSTEM_PROMPT, TURN_DECISION_SYSTEM_PROMPT
+from rsi_common import baseline, check_access, config, digest, prompts, read
 from splits import DATA
-
-
-def config(n):
-    return yaml.safe_load(Path(f"p3/configs/phase{n}.yaml").read_text())
-
-
-def digest(x):
-    return hashlib.sha256(json.dumps(x, sort_keys=True).encode()).hexdigest()[:20]
-
-
-def save(p, obj):
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(
-        json.dumps(
-            obj,
-            ensure_ascii=False,
-            indent=2,
-            default=lambda x: x.item(),
-            allow_nan=False,
-        )
-    )
-    tmp.replace(p)
-
-
-def read(p):
-    return json.loads(p.read_text())
-
-
-def baseline():
-    c = config(2)
-    return dict(
-        **c["agent"],
-        w_bm25=c["retrieval"]["w_bm25"],
-        rrf_k=c["retrieval"]["rrf_k"],
-        intent="",
-        planning="",
-    )
-
-
-def prompts(h):
-    return (
-        INTENT_SYSTEM_PROMPT + h["intent"],
-        TURN_DECISION_SYSTEM_PROMPT + h["planning"],
-    )
+from tools import CatalogBackend
+from transformers import AutoModelForCausalLM, AutoTokenizer
 
 
 def link(src, dst):
@@ -224,6 +184,7 @@ class Runtime:
         )
 
     def search(self, h, name, df):
+        check_access(self.root, self.conf, h, name)
         d = self.root / "cache" / digest(h) / name
         d.mkdir(parents=True, exist_ok=True)
         p = d / "requests.parquet"
@@ -260,11 +221,10 @@ class Runtime:
         return res
 
     def score(self, h, name):
+        check_access(self.root, self.conf, h, name)
         d = self.root / "cache" / digest(h) / name
         if (d / "metrics.parquet").exists():
             return pd.read_parquet(d / "metrics.parquet")
-        if name in ("test", "stress"):
-            assert (self.root / "locked.json").exists()
         if name == "stress":
             df = pd.read_parquet(DATA / "agent_outputs/stress_set_500.parquet").rename(
                 columns={"stress_query": "query"}

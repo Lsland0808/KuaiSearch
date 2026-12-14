@@ -1,15 +1,23 @@
 """Phase 5 queue, launched from the KuaiSearch root by run_phase5_rsi.sh."""
 
-import argparse, sys, traceback, os, subprocess, random, re
+import argparse
+import os
+import random
+import re
+import subprocess
+import sys
+import traceback
 from pathlib import Path
+
+import numpy as np
 import pandas as pd
 import torch
-import numpy as np
-from engine import Runtime, config, baseline, save, read, digest, DATA
-from splits import split
-from evolve import evolve, propose, diagnose, sensitivity
+from engine import DATA, Runtime
+from evolve import build_plan, diagnose, evolve, sensitivity
 from finalize import report
 from gates import paired
+from rsi_common import baseline, config, digest, locked_versions, read, save
+from splits import split, verify_splits
 
 
 def fingerprint(cfg):
@@ -19,6 +27,7 @@ def fingerprint(cfg):
             "recall_clean",
             "rank_clean",
             "agent_subset_train",
+            "agent_subset_test_sessions",
             "items_enriched",
         )
     ]
@@ -54,20 +63,23 @@ def main(root, args):
         os.environ["CUDA_VISIBLE_DEVICES"],
     )
     manifest = fingerprint(cfg)
-    if (root / "manifest.json").exists():
-        assert (
-            read(root / "manifest.json") == manifest
-        ), "Resume inputs changed. Use a new tag."
+    if (root / "manifest.json").exists() and read(root / "manifest.json") != manifest:
+        raise RuntimeError("Resume inputs changed. Use a new tag.")
     save(root / "manifest.json", manifest)
     s = root / "splits"
     if not (s / "audit.json").exists():
+        if (root / "harness_v0.json").exists():
+            raise RuntimeError("Missing split audit on resume")
         save(root / "status.json", dict(stage="splitting"))
-        split(s, args.smoke)
+        split(s, cfg, args.smoke)
+    verify_splits(s, cfg, args.smoke)
     print("audit", read(s / "audit.json"))
     h = baseline()
     save(root / "harness_v0.json", h)
     save(root / "status.json", dict(stage="loading"))
     rt = Runtime(root, cfg)
+    if (root / "locked.json").exists():
+        return report(rt, locked_versions(root, cfg))
     queries = [
         q.strip()
         for name in ["evolve", "synthetic"]
@@ -84,7 +96,8 @@ def main(root, args):
         new = rt.score(dict(h, w_bm25=0.40), "guard")
         print("paired", paired(new, old, old, 0, 0, 500))
         print(
-            "proposals", propose(rt, "rrsi", 1, h, diagnose(rt.score(h, "evolve")), [])
+            "proposals",
+            build_plan(rt, "rrsi", 1, h, diagnose(rt.score(h, "evolve")), [], queries),
         )
         save(root / "status.json", dict(stage="smoke-passed"))
         return
@@ -93,20 +106,17 @@ def main(root, args):
         versions[group] = evolve(rt, group, queries)
         save(root / group / "harness_best.json", versions[group])
         print("FROZEN", group, digest(versions[group]))
-    if (root / "locked.json").exists():
-        assert read(root / "locked.json") == versions
-    else:
-        save(root / "locked.json", versions)
     save(root / "sensitivity.json", sensitivity(read(root / "rrsi/history.json")))
+    save(root / "locked.json", versions)
     report(rt, versions)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--smoke", action="store_true")
-    parser.add_argument("--tag", default="v1")
+    parser.add_argument("--tag", default="v2")
     args = parser.parse_args()
-    if not re.fullmatch("[a-zA-Z0-9_-]+", args.tag):
+    if args.tag == "v1" or not re.fullmatch("[a-zA-Z0-9_-]+", args.tag):
         parser.error("invalid tag")
     root = Path("runs/phase5") / (("smoke-" if args.smoke else "full-") + args.tag)
     root.mkdir(exist_ok=True, parents=True)

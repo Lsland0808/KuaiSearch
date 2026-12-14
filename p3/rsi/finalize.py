@@ -4,20 +4,17 @@ import numpy as np
 import pandas as pd
 from engine import (
     DATA,
-    config,
-    digest,
-    rank,
-    stats,
     execute,
     features,
-    prepare,
-    save,
     link,
-    read,
+    prepare,
+    rank,
+    stats,
 )
-from gates import paired, holm, utility
 from evolve import bloat
-from metrics import evaluate_by_slices, evaluate_binary_predictions
+from gates import holm, paired, utility
+from metrics import evaluate_binary_predictions, evaluate_by_slices
+from rsi_common import config, digest, locked_versions, read, save
 
 
 def retrain(rt, h, test, df):
@@ -119,6 +116,8 @@ def ranking(d, predfile):
 
 def report(rt, versions):
     root = rt.root
+    if versions != locked_versions(root, rt.conf):
+        raise PermissionError("Report must match frozen groups")
     groups, rows, trained = {}, {}, {}
     for group, h in versions.items():
         save(root / "status.json", dict(stage="final", group=group))
@@ -207,12 +206,15 @@ def report(rt, versions):
             for r in hist
         ]
         edits = [x for r in hist for x in r["trials"]]
+        c = read(root / k / "coverage.json")
         lines.append(
-            f"- {k} accepted {sum(x['reason']=='accepted' for x in edits)}/{len(edits)}, duplicates {sum(x['reason']=='duplicate' for x in edits)}"
+            f"- {k} stopped ({c['stop']}), accepted {c['accepted']}/{c['evaluated']} ({c['acceptance_rate']:.1%}), "
+            f"unique {c['unique']}, Qwen duplicates {c['duplicates']}/{c['raw_qwen']}, "
+            f"refills {c['refills']}, sources {c['sources']}, field coverage {c['field_coverage']}"
         )
         if k == "rrsi":
             for x in sorted(edits, key=lambda e: e["reason"] != "accepted")[:5]:
-                lines.append(f"  - {x['changes']} → {x['reason']} {x.get('delta',{})}")
+                lines.append(f"  - {x['changes']} → {x['reason']} {x.get('delta', {})}")
     save(root / "evolution_curve.json", curves)
     (root / "phase5_rsi_summary.md").write_text("\n".join(lines) + "\n")
     save(root / "status.json", dict(stage="complete"))
