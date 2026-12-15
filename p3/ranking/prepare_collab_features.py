@@ -245,6 +245,12 @@ def main():
 
     # Temporal split of train -> train (90%) / val (10%) to prevent leakage
     t_cut = float(np.quantile(df_tr_all["time_index"].to_numpy(), 1.0 - float(rcfg["val_ratio"])))
+    encode_frames(df_tr_all, df_te, t_cut, cfg, out_dir, t0)
+
+
+def encode_frames(df_tr_all, df_te, t_cut, cfg, out_dir, t0):
+    indices_dir = Path(cfg["paths"]["indices_dir"])
+    rcfg = cfg["ranking"]
     df_tr = df_tr_all[df_tr_all["time_index"] <= t_cut].reset_index(drop=True)
     df_va = df_tr_all[df_tr_all["time_index"] > t_cut].reset_index(drop=True)
 

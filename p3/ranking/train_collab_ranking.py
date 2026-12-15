@@ -54,6 +54,8 @@ def select_columns(meta: Dict, variant: str):
     else:
         raise ValueError(f"Unknown variant: {variant}")
 
+    sp_cols = [c for c in sp_cols if c not in meta.get("exclude", ())]
+    dn_cols = [c for c in dn_cols if c not in meta.get("exclude", ())]
     sp_idx = [all_sp.index(c) for c in sp_cols]
     dn_idx = [all_dn.index(c) for c in dn_cols]
     return sp_cols, sp_idx, dn_cols, dn_idx
@@ -71,6 +73,8 @@ def run_fuxictr_variant(
     epochs_override: int = 0,
     replay_path=None,
     benchmark=None,
+    epoch_data=None,
+    capture=None,
 ):
     t0 = time.time()
     ext_dir = Path(cfg["paths"]["external_dir"])
@@ -188,6 +192,8 @@ def run_fuxictr_variant(
     if replay_path is not None:
         best_path, epochs = replay_path, 0
     for ep in range(1, epochs + 1):
+        if epoch_data is not None:
+            tr = epoch_data(ep)
         perm = rng.permutation(n_tr)
         model.train()
         for s in range(0, n_tr, bs):
@@ -213,6 +219,8 @@ def run_fuxictr_variant(
                 break
 
     model.load_state_dict(torch.load(best_path, map_location=device, weights_only=True))
+    if capture is not None:
+        return capture(predict)
     if benchmark is not None:
         benchmark(predict, te)
     t_inf = time.time()
@@ -244,6 +252,8 @@ def run_ple_variant(
     epochs_override: int = 0,
     replay_path=None,
     benchmark=None,
+    epoch_data=None,
+    capture=None,
 ):
     t0 = time.time()
     ckpt_dir = Path(cfg["paths"]["checkpoints_dir"])
@@ -307,6 +317,8 @@ def run_ple_variant(
     if replay_path is not None:
         best_path, epochs = replay_path, 0
     for ep in range(1, epochs + 1):
+        if epoch_data is not None:
+            tr = epoch_data(ep)
         perm = rng.permutation(n_tr)
         model.train()
         for s in range(0, n_tr, bs):
@@ -337,6 +349,8 @@ def run_ple_variant(
                 break
 
     model.load_state_dict(torch.load(best_path, map_location=device, weights_only=True))
+    if capture is not None:
+        return capture(predict)
     if benchmark is not None:
         benchmark(predict, te)
     t_inf = time.time()

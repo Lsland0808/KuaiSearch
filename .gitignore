@@ -83,3 +83,4 @@ checkpoints/
 *.bin
 *.safetensors
 *.model
+/runs/phase3_3/

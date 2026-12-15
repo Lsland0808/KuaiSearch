@@ -31,6 +31,25 @@ def _llm_worker(
     model = AutoModelForCausalLM.from_pretrained(model_path, torch_dtype=torch.float16).to(device)
     model.eval()
 
+    outputs, in_toks, out_toks, elapsed = generate_loaded(
+        model, tokenizer, device, messages_slice, batch_size, max_input_len, max_new_tokens, tag, rank
+    )
+    with open(out_json, "w", encoding="utf-8") as f:
+        json.dump(
+            {
+                "outputs": outputs,
+                "in_tokens": in_toks,
+                "out_tokens": out_toks,
+                "elapsed": elapsed,
+            },
+            f,
+            ensure_ascii=False,
+        )
+
+
+def generate_loaded(model, tokenizer, device, messages_slice, batch_size, max_input_len,
+                    max_new_tokens, tag, rank=0):
+    """Share the Phase 2 decoding path with a persistent single-GPU worker."""
     outputs, in_toks, out_toks = [], [], []
     n = len(messages_slice)
     t0 = time.time()
@@ -69,17 +88,7 @@ def _llm_worker(
                     flush=True,
                 )
 
-    with open(out_json, "w", encoding="utf-8") as f:
-        json.dump(
-            {
-                "outputs": outputs,
-                "in_tokens": in_toks,
-                "out_tokens": out_toks,
-                "elapsed": time.time() - t0,
-            },
-            f,
-            ensure_ascii=False,
-        )
+    return outputs, in_toks, out_toks, time.time() - t0
 
 
 def batch_generate_dual_gpu(

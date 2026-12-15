@@ -33,6 +33,7 @@ def run_ours_engine(
     cfg: Dict,
     backend: CatalogBackend,
     tag_prefix: str = "Ours",
+    generate=batch_generate_dual_gpu,
 ):
     """Run batch-synchronous multi-turn Agentic Search with 4 standard tools."""
     n = len(orig_queries)
@@ -55,7 +56,7 @@ def run_ours_engine(
         ]
         for q in orig_queries
     ]
-    t1_raw, t1_in, t1_out, llm_sec = batch_generate_dual_gpu(
+    t1_raw, t1_in, t1_out, llm_sec = generate(
         llm_model,
         t1_msgs,
         batch_size=int(lcfg["batch_size"]),
@@ -115,7 +116,7 @@ def run_ours_engine(
                     {"role": "user", "content": u_txt},
                 ]
             )
-        raw_act, tin, tout, lsec = batch_generate_dual_gpu(
+        raw_act, tin, tout, lsec = generate(
             llm_model,
             msgs,
             batch_size=int(lcfg["batch_size"]),
