@@ -274,7 +274,7 @@ def evaluate(f, score, buy=None, raw=False):
 
     def auc(col, p):
         y = g[col]
-        positives = by[col].sum()
+        positives = by[col].sum().astype(np.float64)  # int8 overflows at 11 hits
         ranks = g.groupby(S)[p].rank(method="average")
         return ((ranks * y).groupby(g[S]).sum() - positives * (positives + 1) / 2) / (
             positives * (n - positives)
@@ -311,6 +311,7 @@ def evaluate(f, score, buy=None, raw=False):
             (dcg / disc[hits.clip(upper=k).astype(int)]).fillna(0).mean()
         )
     info["MRR10"] = (y * (rank <= 10) / rank).groupby(g[S]).max().mean()
+    check(a.dropna().between(0, 1).all(), "invalid session AUC")
     return info, pd.DataFrame(dict(auc=a, w=w))
 
 
@@ -492,7 +493,7 @@ def analyze(r, out, models, smoke):
     print("primary", main)
 
 
-def main(out, smoke):
+def main(out, smoke, replay=False):
     out.mkdir(parents=True, exist_ok=True)
     rev = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     files = [
@@ -512,6 +513,29 @@ def main(out, smoke):
             for chunk in iter(lambda: stream.read(2**20), b""):
                 digest.update(chunk)
     manifest = dict(revision=rev, inputs=digest.hexdigest(), smoke=smoke)
+    source = out
+    if replay:
+        source = out.parent / "full-v1"
+        old = json.loads((source / "status.json").read_text())
+        check(
+            not smoke
+            and old["stage"] == "complete"
+            and old["inputs"] == manifest["inputs"]
+            and old["revision"].startswith("ac7789b"),
+            "unexpected replay source",
+        )
+        manifest["source_revision"] = old["revision"]
+        for seed in SEEDS:
+            for family in ["ple", "din", "dcnv2"] if seed == 42 else ["ple"]:
+                for variant in [BASE, FULL] + (
+                    DROP if family == "ple" and seed == 42 else []
+                ):
+                    check(
+                        (source / str(seed) / f"{family}_{variant}.json").exists(),
+                        "missing model",
+                    )
+        for v in [BASE, FULL]:
+            check((source / "legacy" / f"ple_{v}.json").exists(), "missing replay")
     file = out / "manifest.json"
     if file.exists():
         check(json.loads(file.read_text()) == manifest, "inputs changed: use fresh tag")
@@ -524,7 +548,7 @@ def main(out, smoke):
     latency = []
     models = {}
     for v in [BASE, FULL]:
-        _, _, timing = fit(out, x, 42, "PLE", v, legacy=True)
+        _, _, timing = fit(source, x, 42, "PLE", v, legacy=True)
         latency.append(timing)
     for z in x.values():
         for col in ["log_item_imp", "item_hist_ctr"]:
@@ -537,10 +561,13 @@ def main(out, smoke):
                 DROP if family == "PLE" and seed == 42 else []
             ):
                 state = dict(
-                    stage="training", seed=seed, family=family, variant=variant
+                    stage="replay" if replay else "training",
+                    seed=seed,
+                    family=family,
+                    variant=variant,
                 )
                 save(out / "status.json", state)
-                p, y, t = fit(out, x, seed, family, variant, smoke=smoke)
+                p, y, t = fit(source, x, seed, family, variant, smoke=smoke)
                 latency.append(t)
                 models[seed, family + "_" + variant] = p, y
     pd.DataFrame(latency).to_csv(out / "latency_results.csv", index=False)
@@ -553,10 +580,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--tag", default="v1")
+    parser.add_argument("--replay-v1", action="store_true")
     args = parser.parse_args()
     out = Path("runs/phase3_2") / (("smoke-" if args.smoke else "full-") + args.tag)
     try:
-        main(out, args.smoke)
+        main(out, args.smoke, args.replay_v1)
     except Exception as error:
         if out.exists():
             save(out / "failure.json", dict(error=str(error)))
