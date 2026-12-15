@@ -69,6 +69,8 @@ def run_fuxictr_variant(
     te,
     device: torch.device,
     epochs_override: int = 0,
+    replay_path=None,
+    benchmark=None,
 ):
     t0 = time.time()
     ext_dir = Path(cfg["paths"]["external_dir"])
@@ -183,6 +185,8 @@ def run_fuxictr_variant(
     best_path = ckpt_dir / f"{model_name.lower()}_{variant}_best.pt"
     n_tr = len(tr["y_click"])
 
+    if replay_path is not None:
+        best_path, epochs = replay_path, 0
     for ep in range(1, epochs + 1):
         perm = rng.permutation(n_tr)
         model.train()
@@ -209,6 +213,8 @@ def run_fuxictr_variant(
                 break
 
     model.load_state_dict(torch.load(best_path, map_location=device, weights_only=True))
+    if benchmark is not None:
+        benchmark(predict, te)
     t_inf = time.time()
     te_p = predict(te, bs * 2)
     inf_ms_per_sess = (time.time() - t_inf) * 1000.0 / max(len(np.unique(te["session_id"])), 1)
@@ -236,6 +242,8 @@ def run_ple_variant(
     te,
     device: torch.device,
     epochs_override: int = 0,
+    replay_path=None,
+    benchmark=None,
 ):
     t0 = time.time()
     ckpt_dir = Path(cfg["paths"]["checkpoints_dir"])
@@ -296,6 +304,8 @@ def run_ple_variant(
     best_path = ckpt_dir / f"ple_{variant}_best.pt"
     n_tr = len(tr["y_click"])
 
+    if replay_path is not None:
+        best_path, epochs = replay_path, 0
     for ep in range(1, epochs + 1):
         perm = rng.permutation(n_tr)
         model.train()
@@ -327,6 +337,8 @@ def run_ple_variant(
                 break
 
     model.load_state_dict(torch.load(best_path, map_location=device, weights_only=True))
+    if benchmark is not None:
+        benchmark(predict, te)
     t_inf = time.time()
     te_c, te_b = predict(te, bs * 2)
     inf_ms_per_sess = (time.time() - t_inf) * 1000.0 / max(len(np.unique(te["session_id"])), 1)
