@@ -118,7 +118,10 @@ def compute_bge_sim(queries: list, item_ids: np.ndarray, indices_dir: Path, bge_
     it_idx = np.array([id_to_idx.get(int(iid), -1) for iid in item_ids], dtype=np.int64)
     valid = it_idx >= 0
     if np.any(valid):
-        sims[valid] = np.sum(q_mat[q_idx[valid]] * item_embs[it_idx[valid]].astype(np.float32), axis=1)
+        ids = np.flatnonzero(valid)
+        for start in range(0, len(ids), 20000):
+            ix = ids[start:start+20000]
+            sims[ix] = np.sum(q_mat[q_idx[ix]] * item_embs[it_idx[ix]].astype(np.float32), axis=1)
     return sims
 
 
