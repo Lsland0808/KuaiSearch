@@ -225,11 +225,12 @@ def _run_b6b_on_queries(queries: List[str], cfg: Dict, backend, tag_prefix: str 
         next_active = []
         re_idxs, re_qs = [], []
         for idx, rtxt in zip(active, raw_td):
-            dec = parse_turn_decision(rtxt, queries[idx])
-            act = dec.get("action", "done")
-            if act == "re_search" and dec.get("new_query"):
+            dec, _ = parse_turn_decision(rtxt)
+            act = dec.get("action", "finish")
+            q_new = dec.get("query_text", "")
+            if act == "hybrid_search" and q_new:
                 re_idxs.append(idx)
-                re_qs.append(str(dec["new_query"]))
+                re_qs.append(str(q_new))
                 next_active.append(idx)
         if re_qs:
             new_cands, new_ds, _ = backend.batch_hybrid_search(re_qs, top_k=100)
