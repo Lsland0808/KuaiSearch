@@ -368,14 +368,55 @@ def main():
     backend = CatalogBackend(cfg, load_retrievers=True)
     final_k = int(cfg["retrieval"]["final_top_k"])
 
-    # 1. Re-score B1 (BM25), B2 (BGE-ft), B4 (Hybrid 0.35/0.65 RRF) on EXACT 4K subset
-    preds_map: Dict[str, List[List[int]]] = {}
-    b1_ids, _ = backend.batch_bm25_search(queries, top_k=final_k)
-    preds_map["B1_BM25"] = b1_ids
-    b2_ids, _ = backend.batch_bge_search(queries, top_k=final_k)
-    preds_map["B2_BGE_ft"] = b2_ids
-    b4_ids, _, _ = backend.batch_hybrid_search(queries, top_k=final_k)
-    preds_map["B4_Hybrid"] = b4_ids
+    # 1. Single-pass exact B1 (BM25), B2 (BGE-ft), and B4 (Hybrid RRF k=60, 0.35/0.65) on 4K subset
+    import jieba
+    import torch
+
+    rcfg = cfg["retrieval"]
+    k_ch = int(rcfg.get("top_k_per_channel", 100))
+    rrf_k = 60
+    w_bm25, w_bge = 0.35, 0.65
+
+    q_tokens = [[w for w in jieba.cut_for_search(q or "") if w.strip()] for q in queries]
+    bm25_idx, _ = backend.bm25.retrieve(q_tokens, k=k_ch, n_threads=16, show_progress=False)
+    bm25_ids = backend.item_id_map[bm25_idx]
+
+    backend.reload_bge_gpu()
+    q_embs = []
+    with torch.inference_mode():
+        for s in range(0, len(queries), 512):
+            enc = backend.bge_tok(
+                queries[s : s + 512],
+                padding=True,
+                truncation=True,
+                max_length=48,
+                return_tensors="pt",
+            ).to(backend.device)
+            cls = torch.nn.functional.normalize(backend.bge_mod(**enc).last_hidden_state[:, 0], p=2, dim=-1)
+            q_embs.append(cls.float().cpu().numpy())
+    q_embs = np.ascontiguousarray(np.concatenate(q_embs, axis=0), dtype=np.float32)
+    _, dense_idx = backend.faiss_index.search(q_embs, k_ch)
+    dense_ids = backend.item_id_map[np.clip(dense_idx, 0, len(backend.item_id_map) - 1)]
+    backend.unload_bge_gpu()
+
+    b1_ids = [[int(x) for x in row[:final_k]] for row in bm25_ids]
+    b2_ids = [[int(x) for x in row[:final_k]] for row in dense_ids]
+    b4_ids: List[List[int]] = []
+    for b_row, d_row in zip(bm25_ids, dense_ids):
+        scores: Dict[int, float] = {}
+        for rank, iid in enumerate(b_row):
+            ii = int(iid)
+            scores[ii] = scores.get(ii, 0.0) + w_bm25 / (rrf_k + rank + 1)
+        for rank, iid in enumerate(d_row):
+            ii = int(iid)
+            scores[ii] = scores.get(ii, 0.0) + w_bge / (rrf_k + rank + 1)
+        b4_ids.append([x[0] for x in sorted(scores.items(), key=lambda x: x[1], reverse=True)[:final_k]])
+
+    preds_map: Dict[str, List[List[int]]] = {
+        "B1_BM25": b1_ids,
+        "B2_BGE_ft": b2_ids,
+        "B4_Hybrid": b4_ids,
+    }
 
     # 2. Load cached per-session predictions for B5 / B6a / B6b / Ours when available
     cache_candidates = {
