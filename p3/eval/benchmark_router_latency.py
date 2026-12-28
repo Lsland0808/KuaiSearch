@@ -198,14 +198,13 @@ def _single_ours_online(
 
     if parse_ok == 0:
         return cur_raw[:final_k], turns_used
-    final_ids, _ = backend.relax_and_fallback(
+    final_ids, _, _ = backend.relax_and_fallback(
         cur_raw,
-        strict_kept,
         intent,
         dense_scores=cur_dmap,
         min_keep=min_keep,
         target_k=final_k,
-        relax_ratio=relax_ratio,
+        price_relax_ratio=relax_ratio,
     )
     return final_ids[:final_k], turns_used
 
@@ -259,6 +258,7 @@ def main():
     parser.add_argument("--out-dir", default="runs/aligned_eval")
     parser.add_argument("--online-n", type=int, default=200)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--part-a-json", default="")
     args = parser.parse_args()
 
     import pyarrow.parquet as pq
@@ -330,48 +330,53 @@ def main():
     # =========================================================================
     # Part A: 4K Routed Batch Wall-Clock Benchmark
     # =========================================================================
-    print(f"[Part A] Running real B4 on {len(fast_idxs)} fast + Ours on {len(slow_idxs)} slow...", flush=True)
-    # Use 0.35/0.65 RRF matching Track 1
-    orig_w_b, orig_w_d = cfg["retrieval"]["w_bm25"], cfg["retrieval"]["w_bge"]
-    cfg["retrieval"]["w_bm25"], cfg["retrieval"]["w_bge"] = 0.35, 0.65
-    # Warm up B4 once
-    _ = backend.batch_hybrid_search(queries[:8], top_k=final_k)
-    torch.cuda.synchronize()
+    if args.part_a_json and Path(args.part_a_json).exists():
+        part_a = json.loads(Path(args.part_a_json).read_text(encoding="utf-8"))
+        print(f"[Part A REUSED] routed={part_a['routed_ms_per_q']} ms/q (slow={part_a['slow_ms_per_q']} ms/q, fast={part_a['fast_ms_per_q']} ms/q)", flush=True)
+    else:
+        print(f"[Part A] Running real B4 on {len(fast_idxs)} fast + Ours on {len(slow_idxs)} slow...", flush=True)
+        # Use 0.35/0.65 RRF matching Track 1
+        orig_w_b, orig_w_d = cfg["retrieval"]["w_bm25"], cfg["retrieval"]["w_bge"]
+        cfg["retrieval"]["w_bm25"], cfg["retrieval"]["w_bge"] = 0.35, 0.65
+        # Warm up B4 once
+        _ = backend.batch_hybrid_search(queries[:8], top_k=final_k)
+        torch.cuda.synchronize()
 
-    t_fast0 = time.perf_counter()
-    fast_qs = [queries[i] for i in fast_idxs]
-    _, _, _ = backend.batch_hybrid_search(fast_qs, top_k=final_k)
-    torch.cuda.synchronize()
-    fast_sec = time.perf_counter() - t_fast0
+        t_fast0 = time.perf_counter()
+        fast_qs = [queries[i] for i in fast_idxs]
+        _, _, _ = backend.batch_hybrid_search(fast_qs, top_k=final_k)
+        torch.cuda.synchronize()
+        fast_sec = time.perf_counter() - t_fast0
 
-    cfg["retrieval"]["w_bm25"], cfg["retrieval"]["w_bge"] = orig_w_b, orig_w_d
-    slow_qs = [queries[i] for i in slow_idxs]
-    slow_cx = [complexities[i] for i in slow_idxs]
-    t_slow0 = time.perf_counter()
-    ours_run = run_ours_engine(slow_qs, slow_cx, cfg, backend, tag_prefix="LatencySlow")
-    torch.cuda.synchronize()
-    slow_sec = time.perf_counter() - t_slow0
-    slow_avg_turns = float(np.mean(ours_run["turns_used"]))
+        cfg["retrieval"]["w_bm25"], cfg["retrieval"]["w_bge"] = orig_w_b, orig_w_d
+        slow_qs = [queries[i] for i in slow_idxs]
+        slow_cx = [complexities[i] for i in slow_idxs]
+        t_slow0 = time.perf_counter()
+        ours_run = run_ours_engine(slow_qs, slow_cx, cfg, backend, tag_prefix="LatencySlow")
+        torch.cuda.synchronize()
+        slow_sec = time.perf_counter() - t_slow0
+        slow_avg_turns = float(np.mean(ours_run["turns_used"]))
 
-    routed_total_sec = router_sec + fast_sec + slow_sec
-    routed_ms_per_q = routed_total_sec * 1000.0 / len(sids)
-    part_a = {
-        "n_total": len(sids),
-        "n_fast": len(fast_idxs),
-        "n_slow": len(slow_idxs),
-        "router_sec": round(router_sec, 4),
-        "router_ms_per_q": round(router_ms, 4),
-        "fast_sec": round(fast_sec, 2),
-        "fast_ms_per_q": round(fast_sec * 1000.0 / max(len(fast_idxs), 1), 2),
-        "slow_sec": round(slow_sec, 2),
-        "slow_ms_per_q": round(slow_sec * 1000.0 / max(len(slow_idxs), 1), 2),
-        "slow_avg_turns": round(slow_avg_turns, 3),
-        "routed_total_sec": round(routed_total_sec, 2),
-        "routed_ms_per_q": round(routed_ms_per_q, 2),
-        "full_ours_ref_ms_per_q": full_ours_ms,
-        "real_saving_vs_full_ours_pct": round((1.0 - routed_ms_per_q / full_ours_ms) * 100.0, 2),
-    }
-    print(f"[Part A DONE] routed={part_a['routed_ms_per_q']} ms/q (slow={part_a['slow_ms_per_q']} ms/q, fast={part_a['fast_ms_per_q']} ms/q)", flush=True)
+        routed_total_sec = router_sec + fast_sec + slow_sec
+        routed_ms_per_q = routed_total_sec * 1000.0 / len(sids)
+        part_a = {
+            "n_total": len(sids),
+            "n_fast": len(fast_idxs),
+            "n_slow": len(slow_idxs),
+            "router_sec": round(router_sec, 4),
+            "router_ms_per_q": round(router_ms, 4),
+            "fast_sec": round(fast_sec, 2),
+            "fast_ms_per_q": round(fast_sec * 1000.0 / max(len(fast_idxs), 1), 2),
+            "slow_sec": round(slow_sec, 2),
+            "slow_ms_per_q": round(slow_sec * 1000.0 / max(len(slow_idxs), 1), 2),
+            "slow_avg_turns": round(slow_avg_turns, 3),
+            "routed_total_sec": round(routed_total_sec, 2),
+            "routed_ms_per_q": round(routed_ms_per_q, 2),
+            "full_ours_ref_ms_per_q": full_ours_ms,
+            "real_saving_vs_full_ours_pct": round((1.0 - routed_ms_per_q / full_ours_ms) * 100.0, 2),
+        }
+        (out_dir / "router_latency_part_a.json").write_text(json.dumps(part_a, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"[Part A DONE] routed={part_a['routed_ms_per_q']} ms/q (slow={part_a['slow_ms_per_q']} ms/q, fast={part_a['fast_ms_per_q']} ms/q)", flush=True)
 
     # =========================================================================
     # Part B: Online batch_size=1 Serial Latency (resident Qwen + resident BGE)
