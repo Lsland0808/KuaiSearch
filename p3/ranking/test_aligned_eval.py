@@ -23,6 +23,7 @@ from align_recall_leaderboard import (
     summarize_predictions,
 )
 from eval_router_recall import compute_routed_cost, mix_routed_candidates
+from benchmark_router_latency import stratified_sample_indices, summarize_latency_distribution
 
 
 def _make_synthetic_rank_df(n_sessions: int = 20, items_per_sess: int = 6) -> pd.DataFrame:
@@ -184,3 +185,18 @@ def test_router_mix_and_cost_accounting():
     assert pytest.approx(cost["avg_tokens"]) == (700.0 + 800.0) / 4.0
     assert cost["latency_saving_pct"] > 40.0
     assert cost["token_saving_pct"] > 40.0
+
+
+def test_latency_distribution_and_stratified_sample():
+    st = summarize_latency_distribution([10.0, 20.0, 30.0, 40.0, 100.0])
+    assert st["n"] == 5
+    assert pytest.approx(st["mean"]) == 40.0
+    assert pytest.approx(st["p50"]) == 30.0
+    assert st["p95"] >= st["p90"] >= st["p50"]
+    assert st["min"] == 10.0 and st["max"] == 100.0
+
+    is_slow = np.array([True] * 314 + [False] * 686)
+    idx = stratified_sample_indices(is_slow, n_sample=200, seed=42)
+    assert len(idx) == 200
+    assert len(set(idx.tolist())) == 200
+    assert int(is_slow[idx].sum()) == 63
