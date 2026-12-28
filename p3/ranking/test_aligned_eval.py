@@ -22,6 +22,7 @@ from align_recall_leaderboard import (
     session_paired_bootstrap,
     summarize_predictions,
 )
+from eval_router_recall import compute_routed_cost, mix_routed_candidates
 
 
 def _make_synthetic_rank_df(n_sessions: int = 20, items_per_sess: int = 6) -> pd.DataFrame:
@@ -160,3 +161,26 @@ def test_recall_metrics_bootstrap_and_markdown():
     )
     assert "1,203,690" in md
     assert "B3 LC-Rec" in md
+
+
+def test_router_mix_and_cost_accounting():
+    ours = [[10, 11], [20, 21], [30, 31], [40, 41]]
+    fast = [[1, 2], [3, 4], [5, 6], [7, 8]]
+    probs = np.array([0.1, 0.79, 0.80, 0.95])
+    toks = np.array([500.0, 600.0, 700.0, 800.0])
+
+    m0, u0 = mix_routed_candidates(ours, fast, probs, tau=0.0, top_k=2)
+    assert m0 == ours and u0.all()
+
+    m1, u1 = mix_routed_candidates(ours, fast, probs, tau=1.0, top_k=2)
+    assert m1 == fast and not u1.any()
+
+    m08, u08 = mix_routed_candidates(ours, fast, probs, tau=0.8, top_k=2)
+    assert u08.tolist() == [False, False, True, True]
+    assert m08 == [[1, 2], [3, 4], [30, 31], [40, 41]]
+
+    cost = compute_routed_cost(u08, toks, router_ms=0.01, fast_ms=15.0, slow_ms=369.79, full_slow_tokens_mean=650.0)
+    assert pytest.approx(cost["slow_path_ratio"]) == 0.5
+    assert pytest.approx(cost["avg_tokens"]) == (700.0 + 800.0) / 4.0
+    assert cost["latency_saving_pct"] > 40.0
+    assert cost["token_saving_pct"] > 40.0
