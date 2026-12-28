@@ -147,13 +147,13 @@ def load_cached_preds(path: Path, n_expected: int) -> Optional[List[List[int]]]:
         return None
     if path.suffix == ".parquet":
         df = pd.read_parquet(path)
-        for col in ("pred_ids", "final_preds", "item_ids", "candidates"):
+        for col in ("candidate_item_ids", "pred_ids", "final_preds", "item_ids", "candidates"):
             if col in df.columns and len(df) == n_expected:
                 return [[int(x) for x in row] for row in df[col].tolist()]
     elif path.suffix == ".jsonl":
         rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
         if len(rows) == n_expected:
-            for key in ("pred_ids", "final_preds", "item_ids", "candidates"):
+            for key in ("candidate_item_ids", "pred_ids", "final_preds", "item_ids", "candidates"):
                 if rows and key in rows[0]:
                     return [[int(x) for x in r[key]] for r in rows]
     return None
@@ -383,6 +383,7 @@ def main():
         "B6a_FixedWorkflow": [agent_dir / "b6a_preds.parquet", agent_dir / "b6a_preds.jsonl"],
         "B6b_NaiveReAct": [agent_dir / "b6b_preds.parquet", agent_dir / "b6b_preds.jsonl"],
         "Ours_AgenticSearch": [
+            agent_dir / "agent_test_candidates_4k.parquet",
             agent_dir / "ours_agentic_preds.parquet",
             agent_dir / "ours_agentic_search_preds.parquet",
             agent_dir / "ours_preds.jsonl",
