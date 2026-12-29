@@ -109,7 +109,7 @@ def export_cases(out_dir: Path, p34_dir: Path, p6_dir: Path, smoke: bool):
             rs = json.loads(rs_path.read_text(encoding="utf-8"))
             rmap = {int(s): rt for s, rt in zip(rs["session_ids"], rs["routes_by_tau"]["0.80"])}
             pmap = {int(s): float(p) for s, p in zip(rs["session_ids"], rs["p_complex"])}
-            test_rank = pd.read_parquet(ROOT / "data/processed/agent_subset_test_rank.parquet", columns=["session_id", "query", "is_clicked", "query_complexity"])
+            test_rank = pd.read_parquet(ROOT / "data/processed/agent_subset_test_rank.parquet", columns=["session_id", "target_item_id", "query", "is_clicked", "is_purchased", "query_complexity"])
             d6 = np.load(p34_dir / "D6-42/pred.npy")[:, 0]
             d7 = np.load(p34_dir / "D7-42/pred.npy")[:, 0]
             test_rank["d6"] = d6
