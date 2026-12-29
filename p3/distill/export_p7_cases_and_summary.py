@@ -169,7 +169,7 @@ def export_cases(out_dir: Path, p34_dir: Path, p6_dir: Path, smoke: bool):
                 rec = {
                     "session_id": int(row["session_id"]),
                     "query": str(row["query"]),
-                    "student_out_tokens": int(row["out_tokens"]),
+                    "student_out_tokens": int(row["out_tokens_15b"]) if "out_tokens_15b" in row.index else int(row["out_tokens"]),
                     "teacher_cat": i7.get("target_category"),
                     "student_cat": i15.get("target_category"),
                     "teacher_budget": [i7.get("budget_min"), i7.get("budget_max")],
